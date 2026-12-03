@@ -262,9 +262,9 @@
   // ---------- other slices of the same U/D-layer picture ----------
   const SL = { 8: 'FR', 9: 'FL', 10: 'BL', 11: 'BR' };
   const SLICE_LABELS = {
-    1: [['FR/BL', [[8], [10]], 'bad edge in the slice at FR or BL'], ['FL/BR', [[9], [11]], 'bad edge in the slice at FL or BR']],
+    1: [['Diag 1', [[9], [11]], 'bad edge in the slice at FL or BR'], ['Diag 2', [[8], [10]], 'bad edge in the slice at FR or BL']],
     2: [['Side', [[8, 11], [9, 10]], 'holes FR+BR or FL+BL'], ['Front', [[8, 9], [10, 11]], 'holes FR+FL or BR+BL'], ['Diag 1', [[9, 11]], 'holes FL+BR'], ['Diag 2', [[8, 10]], 'holes FR+BL']],
-    3: [['FR/BL', [[9, 10, 11], [8, 9, 11]], 'good edge in the slice at FR or BL'], ['FL/BR', [[8, 10, 11], [8, 9, 10]], 'good edge in the slice at FL or BR']]
+    3: [['Diag 1', [[8, 10, 11], [8, 9, 10]], 'good edge in the slice at FL or BR'], ['Diag 2', [[9, 10, 11], [8, 9, 11]], 'good edge in the slice at FR or BL']]
   };
   function canon(D, i) { let b = Infinity; for (const sym of SYMS) { const j = D.idx.get(symKey(D.keys[i], sym)); if (j !== undefined) b = Math.min(b, D.cls[j]); } return b; }
   function sliceOptions(D, i) {
