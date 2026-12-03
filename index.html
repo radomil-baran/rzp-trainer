@@ -111,6 +111,22 @@ main{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
 .tag{font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:6px;color:var(--mute);font-weight:400}
 .lenhdr{font-size:13px;color:var(--mute);margin:10px 0 2px;border-bottom:1px solid var(--line)}
 footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
+/* solutions open: keep the cube in view while the list scrolls */
+@media (max-width:899px){
+  body.rev .stage{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px;border-bottom:1px solid var(--line);gap:6px}
+  body.rev .scene{width:132px;height:132px}
+  body.rev .cube{--s:72px}
+  body.rev .hint{display:none}
+  body.rev #scr{font-size:13px;min-height:0}
+  body.rev #status{font-size:12px;min-height:0}
+  body.rev .chip{min-height:30px;padding:4px 10px;font-size:12px}
+  body.rev .btn{min-height:40px}
+}
+@media (min-width:900px){
+  body.rev main{max-width:1240px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:32px;align-items:start}
+  body.rev .stage{position:sticky;top:12px}
+  body.rev #sol{margin-top:0;border-top:0;padding-top:0}
+}
 </style>
   <section id="sol" aria-live="polite">
     <div class="solhead">
@@ -304,7 +320,7 @@ async function newCase(fromQueue) {
   finally { busy = false; updateButtons(); }
 }
 function reveal() { if (!cur) return; revealed = true; renderSols(); updateButtons(); saveCur(); }
-function hideSols() { $('sol').classList.remove('on'); }
+function hideSols() { $('sol').classList.remove('on'); document.body.classList.remove('rev'); }
 function updateButtons() {
   $('next').disabled = busy;
   $('next').firstChild.textContent = cur && !revealed ? 'Show solutions' : 'New case';
@@ -340,7 +356,7 @@ function renderSols() {
   }
   $('list').innerHTML = html || '<p class="meta">No solutions this short. Raise “Max shown”.</p>';
   $('solmeta').textContent = meta;
-  $('sol').classList.add('on');
+  $('sol').classList.add('on'); document.body.classList.add('rev');
 }
 status('Preparing the scrambler (a few seconds)…');
 async function restore() {
