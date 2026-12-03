@@ -48,6 +48,7 @@ select{border:1px solid var(--line);background:var(--bg);border-radius:8px;paddi
   </div>
   <div class="grow"></div>
   <select id="drm" aria-label="RZP" style="flex:0 0 auto"></select>
+  <button class="icon" id="themebtn" title="Light / dark">Auto</button>
   <button class="icon" id="setbtn" aria-expanded="false">Settings</button>
 </header>
 <section id="settings">
@@ -140,7 +141,7 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
 </main>
 <footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT).</footer>
 
-<script src="logic.js?v=9"></script>
+<script src="logic.js?v=10"></script>
 <script type="module">
   import('https://cdn.cubing.net/v0/js/cubing/twisty').then(m => { window.TwistyPlayerClass = m.TwistyPlayer; window.dispatchEvent(new Event('twisty-ready')); }).catch(() => {});
 </script>
@@ -178,8 +179,10 @@ function setTwisty(p) {
 }
 window.addEventListener('twisty-ready', () => {
   try {
+    // black plastic (the 'dark' scheme) reads best on both light and dark pages, as in drm doc
     const p = new window.TwistyPlayerClass({puzzle: '3x3x3', visualization: '3D', controlPanel: 'none', background: 'none',
-      hintFacelets: 'none', backView: 'none', alg: '', experimentalSetupAlg: lastAlg});
+      hintFacelets: 'none', backView: 'none', alg: '', experimentalSetupAlg: lastAlg, colorScheme: 'dark'});
+    try { p.setAttribute('color-scheme', 'dark'); } catch (e) {}
     setTwisty(p);
   } catch (e) { twisty = null; }
 });
@@ -220,6 +223,14 @@ $('hideVar').checked = $('hideVar2').checked = S.hideVar;
 for (const id of ['hideVar', 'hideVar2']) $(id).addEventListener('change', () => {
   S.hideVar = $(id).checked; $('hideVar').checked = $('hideVar2').checked = S.hideVar; save(); renderSols();
 });
+const THEMES = ['auto', 'light', 'dark'];
+function applyTheme() {
+  const t = S.theme || 'auto';
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  $('themebtn').textContent = t === 'auto' ? 'Auto' : t === 'light' ? 'Light' : 'Dark';
+}
+applyTheme();
+$('themebtn').addEventListener('click', () => { S.theme = THEMES[(THEMES.indexOf(S.theme || 'auto') + 1) % 3]; save(); applyTheme(); });
 $('setbtn').addEventListener('click', () => { const o = $('settings').classList.toggle('open'); $('setbtn').setAttribute('aria-expanded', o); });
 function setMode(m) {
   S.mode = m; save(); pool = null;
