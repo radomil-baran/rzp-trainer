@@ -99,7 +99,8 @@ main{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
 #sol{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;display:none}
 #sol.on{display:block}
 .solhead{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
-.solhead .row{flex:1 1 260px}
+.solhead .row{flex:1 1 220px}
+.solhead .chk{flex:none;white-space:nowrap}
 .meta{font-size:14px;color:var(--mute)}
 .list{display:grid;gap:2px;font-size:16px}
 .s{display:flex;gap:10px;align-items:baseline;padding:3px 6px;border-radius:6px}
@@ -131,6 +132,7 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
   <section id="sol" aria-live="polite">
     <div class="solhead">
       <div class="row"><label for="maxDisp">Max shown</label><input type="range" id="maxDisp" min="1" max="7" step="1"><output id="maxDispV"></output></div>
+      <label class="chk"><input type="checkbox" id="hideVar2"> Hide variants</label>
       <span class="meta" id="solmeta"></span>
     </div>
     <div class="list mono" id="list"></div>
@@ -196,8 +198,10 @@ function bindRange(id) {
   });
 }
 ['maxOpt', 'minTrig', 'maxTrig', 'maxDisp'].forEach(bindRange);
-$('hideVar').checked = S.hideVar;
-$('hideVar').addEventListener('change', () => { S.hideVar = $('hideVar').checked; save(); renderSols(); });
+$('hideVar').checked = $('hideVar2').checked = S.hideVar;
+for (const id of ['hideVar', 'hideVar2']) $(id).addEventListener('change', () => {
+  S.hideVar = $(id).checked; $('hideVar').checked = $('hideVar2').checked = S.hideVar; save(); renderSols();
+});
 $('setbtn').addEventListener('click', () => { const o = $('settings').classList.toggle('open'); $('setbtn').setAttribute('aria-expanded', o); });
 function setMode(m) {
   S.mode = m; save(); pool = null;
