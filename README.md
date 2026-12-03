@@ -5,7 +5,7 @@ A trainer for RZP (DRM) → DR finishes in FMC. Idea from Evan Brown's [drm doc]
 Live: https://radomil-baran.github.io/rzp-trainer/
 
 ## Modes
-- **Exact state**: as in drm doc. One case is one exact state; the length counts the pre-AUF.
+- **Exact state**: as in drm doc. One case is one exact state; the length counts the pre-AUF. Solutions are grouped the same way as below.
 - **U/D independent**: one case is the class of states that differ only by U/D turns. Solutions are shown as `(pre-AUF) solution`; length and trigger are counted after the pre-AUF. Main solutions are bold, obvious variants are listed under them and can be hidden.
 
 A solution B is a variant of an earlier main solution A when B = t · q · σ(A) · h, where

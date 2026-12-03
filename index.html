@@ -54,7 +54,7 @@ select{border:1px solid var(--line);background:var(--bg);border-radius:8px;paddi
   <div class="row"><label for="maxOpt">Max optimal</label><input type="range" id="maxOpt" min="1" max="7" step="1"><output id="maxOptV"></output></div>
   <div class="row"><label for="minTrig">Min trigger</label><input type="range" id="minTrig" min="1" max="7" step="1"><output id="minTrigV"></output></div>
   <div class="row"><label for="maxTrig">Max trigger</label><input type="range" id="maxTrig" min="1" max="7" step="1"><output id="maxTrigV"></output></div>
-  <label class="chk"><input type="checkbox" id="hideVar"> Hide variants (U/D independent mode)</label>
+  <label class="chk"><input type="checkbox" id="hideVar"> Hide variants</label>
 </section>
 
 <style>
@@ -157,7 +157,7 @@ const endDrag = () => { drag = null; };
 $('scene').addEventListener('pointerup', endDrag); $('scene').addEventListener('pointercancel', endDrag);
 
 // ---- settings UI ----
-for (const [label, list] of [['Common', COMMON], ['Other', ALL.filter(n => !COMMON.includes(n))]]) {
+for (const [label, list] of [['Common (as in drm doc)', COMMON], ['Other', ALL.filter(n => !COMMON.includes(n))]]) {
   const g = document.createElement('optgroup'); g.label = label;
   for (const d of list) { const o = document.createElement('option'); o.value = o.textContent = d; g.appendChild(o); }
   $('drm').appendChild(g);
@@ -296,25 +296,19 @@ const eoTag = core => RZP.decode(core).some(m => 'FB'.includes(m[0]) && !m.endsW
 function renderSols() {
   if (!cur || !revealed) return;
   const D = cur.D, L = S.maxDisp; let html = '', meta = '';
-  if (cur.mode === 1) {
-    const list = RZP.solsExact(D, cur.i, L), opt = RZP.optExact(D, cur.i);
-    meta = `optimal: ${opt <= 7 ? opt : '8+'} · solutions ≤${L}: ${list.length}`;
-    let last = 0;
-    for (const s of list) {
-      if (s.len !== last) { html += `<div class="lenhdr">${s.len} moves</div>`; last = s.len; }
-      html += `<div class="s"><span class="a">${esc(RZP.fmt(s.pre.concat(RZP.decode(s.core))))}${eoTag(s.core)}</span><span class="n">t${s.trig}</span></div>`;
-    }
-  } else {
-    const g = RZP.group(RZP.solsFree(D, cur.i, L)), opt = RZP.optFree(D, cur.i);
-    const mains = g.filter(s => s.main);
-    meta = `optimal (after pre-AUF): ${opt <= 7 ? opt : '8+'} · main: ${mains.length} · all ≤${L}: ${g.length}`;
-    let last = 0;
-    const line = (s, cls) => `<div class="s ${cls}"><span class="a">${s.pre.length ? `<span class="pre">(${esc(RZP.fmt(s.pre))})</span> ` : ''}${esc(RZP.fmt(RZP.decode(s.core)))}${eoTag(s.core)}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}</span><span class="n">t${s.trig}</span></div>`;
-    for (const m of mains) {
-      if (m.len !== last) { html += `<div class="lenhdr">${m.len} moves</div>`; last = m.len; }
-      html += line(m, 'main');
-      if (!S.hideVar) for (const v of g) if (!v.main && v.of === m) html += line(v, 'var');
-    }
+  const exact = cur.mode === 1;
+  const g = RZP.group(exact ? RZP.solsExact(D, cur.i, L) : RZP.solsFree(D, cur.i, L));
+  const opt = exact ? RZP.optExact(D, cur.i) : RZP.optFree(D, cur.i);
+  const mains = g.filter(s => s.main);
+  meta = `${exact ? 'optimal' : 'optimal (after pre-AUF)'}: ${opt <= 7 ? opt : '8+'} · main: ${mains.length} · all ≤${L}: ${g.length}`;
+  const alg = s => exact ? esc(RZP.fmt(s.pre.concat(RZP.decode(s.core))))
+    : (s.pre.length ? `<span class="pre">(${esc(RZP.fmt(s.pre))})</span> ` : '') + esc(RZP.fmt(RZP.decode(s.core)));
+  const line = (s, cls) => `<div class="s ${cls}"><span class="a">${alg(s)}${eoTag(s.core)}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}</span><span class="n">t${s.trig}</span></div>`;
+  let last = 0;
+  for (const m of mains) {
+    if (m.len !== last) { html += `<div class="lenhdr">${m.len} moves</div>`; last = m.len; }
+    html += line(m, 'main');
+    if (!S.hideVar) for (const v of g) if (!v.main && v.of === m) html += line(v, 'var');
   }
   $('list').innerHTML = html || '<p class="meta">No solutions this short. Raise “Max shown”.</p>';
   $('solmeta').textContent = meta;
