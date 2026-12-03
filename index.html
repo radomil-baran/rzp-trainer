@@ -140,7 +140,10 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
 </main>
 <footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT).</footer>
 
-<script src="logic.js?v=7"></script>
+<script src="logic.js?v=9"></script>
+<script type="module">
+  import('https://cdn.cubing.net/v0/js/cubing/twisty').then(m => { window.TwistyPlayerClass = m.TwistyPlayer; window.dispatchEvent(new Event('twisty-ready')); }).catch(() => {});
+</script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -166,6 +169,21 @@ for (const F of 'UFRBLD') { const d = document.createElement('div'); d.className
 let rx = -28, ry = -36;
 const setRot = () => { cubeEl.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; };
 setRot();
+// Nicer 3D cube (cubing.js twisty player, as in drm doc) when it can load; CSS cube otherwise
+let twisty = null, lastAlg = '';
+function setTwisty(p) {
+  twisty = p; p.style.width = '100%'; p.style.height = '100%';
+  $('scene').appendChild(p); $('cube').style.display = 'none';
+  p.experimentalSetupAlg = lastAlg;
+}
+window.addEventListener('twisty-ready', () => {
+  try {
+    const p = new window.TwistyPlayerClass({puzzle: '3x3x3', visualization: '3D', controlPanel: 'none', background: 'none',
+      hintFacelets: 'none', backView: 'none', alg: '', experimentalSetupAlg: lastAlg});
+    setTwisty(p);
+  } catch (e) { twisty = null; }
+});
+function show(alg, f) { lastAlg = alg || ''; if (twisty) { twisty.experimentalSetupAlg = lastAlg; } else paint(f); }
 function paint(f) {
   for (const face of cubeEl.children) {
     const base = 'URFDLB'.indexOf(face.dataset.f) * 9;
@@ -174,7 +192,7 @@ function paint(f) {
 }
 paint(null);
 let drag = null;
-$('scene').addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, rx, ry}; e.target.setPointerCapture?.(e.pointerId); });
+$('scene').addEventListener('pointerdown', e => { if (twisty) return; drag = {x: e.clientX, y: e.clientY, rx, ry}; e.target.setPointerCapture?.(e.pointerId); });
 $('scene').addEventListener('pointermove', e => { if (!drag) return; ry = drag.ry + (e.clientX - drag.x) * 0.6; rx = Math.max(-89, Math.min(89, drag.rx - (e.clientY - drag.y) * 0.6)); setRot(); });
 const endDrag = () => { drag = null; };
 $('scene').addEventListener('pointerup', endDrag); $('scene').addEventListener('pointercancel', endDrag);
@@ -277,7 +295,7 @@ async function present(DD, drm, mode, i, note) {
   const st = RZP.apply(RZP.ID, RZP.parse(alg));
   if (RZP.keyOf(st) !== DD.keys[i] || st.eo.some(x => x)) console.warn('setup check failed');
   cur = {drm, mode, i, alg, D: DD}; revealed = false;
-  paint(RZP.facelets(st));
+  show(alg, RZP.facelets(st));
   $('scr').textContent = alg;
   status((fallback ? 'Fallback scramble (it gives the solution away). ' : '') + `${drm} · ${mode === 1 ? 'exact state' : 'U/D independent'}${note || ''}${queue.length ? ` · queued: ${queue.length}` : ''}`);
   hideSols(); renderSlices(); updateButtons(); saveCur();
@@ -301,7 +319,7 @@ async function newCase(fromQueue) {
   try {
     const D = await loadDrm(S.drm);
     if (!pool) pool = buildPool(D);
-    if (!pool.length) { status('No case matches these settings.'); cur = null; paint(null); $('scr').textContent = ''; hideSols(); return; }
+    if (!pool.length) { status('No case matches these settings.'); cur = null; show('', null); $('scr').textContent = ''; hideSols(); return; }
     let pick = null;
     if (queue.length && (fromQueue || Math.random() * 64 < 2 ** sinceQ)) {
       const qi = Math.random() * queue.length | 0; pick = queue.splice(qi, 1)[0]; sinceQ = 0;
@@ -370,7 +388,7 @@ async function restore() {
     const D = await loadDrm(saved.drm), i = D.idx.get(saved.key);
     if (i !== undefined) {
       cur = {drm: saved.drm, mode: S.mode, i, alg: saved.alg, D}; revealed = !!saved.revealed;
-      paint(RZP.facelets(RZP.apply(RZP.ID, RZP.parse(saved.alg))));
+      show(saved.alg, RZP.facelets(RZP.apply(RZP.ID, RZP.parse(saved.alg))));
       $('scr').textContent = saved.alg;
       status(`${saved.drm} · ${S.mode === 1 ? 'exact state' : 'U/D independent'} · restored case`);
       if (revealed) renderSols();
