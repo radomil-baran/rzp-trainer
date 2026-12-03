@@ -48,7 +48,7 @@ select{border:1px solid var(--line);background:var(--bg);border-radius:8px;paddi
   </div>
   <div class="grow"></div>
   <select id="drm" aria-label="RZP" style="flex:0 0 auto"></select>
-  <button class="icon" id="themebtn" title="Light / dark">Auto</button>
+  <button class="icon" id="themebtn" title="Light / dark">Dark</button>
   <button class="icon" id="setbtn" aria-expanded="false">Settings</button>
 </header>
 <section id="settings">
@@ -141,10 +141,7 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
 </main>
 <footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT).</footer>
 
-<script src="logic.js?v=10"></script>
-<script type="module">
-  import('https://cdn.cubing.net/v0/js/cubing/twisty').then(m => { window.TwistyPlayerClass = m.TwistyPlayer; window.dispatchEvent(new Event('twisty-ready')); }).catch(() => {});
-</script>
+<script src="logic.js?v=11"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -170,23 +167,8 @@ for (const F of 'UFRBLD') { const d = document.createElement('div'); d.className
 let rx = -28, ry = -36;
 const setRot = () => { cubeEl.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; };
 setRot();
-// Nicer 3D cube (cubing.js twisty player, as in drm doc) when it can load; CSS cube otherwise
-let twisty = null, lastAlg = '';
-function setTwisty(p) {
-  twisty = p; p.style.width = '100%'; p.style.height = '100%';
-  $('scene').appendChild(p); $('cube').style.display = 'none';
-  p.experimentalSetupAlg = lastAlg;
-}
-window.addEventListener('twisty-ready', () => {
-  try {
-    // black plastic (the 'dark' scheme) reads best on both light and dark pages, as in drm doc
-    const p = new window.TwistyPlayerClass({puzzle: '3x3x3', visualization: '3D', controlPanel: 'none', background: 'none',
-      hintFacelets: 'none', backView: 'none', alg: '', experimentalSetupAlg: lastAlg, colorScheme: 'dark'});
-    try { p.setAttribute('color-scheme', 'dark'); } catch (e) {}
-    setTwisty(p);
-  } catch (e) { twisty = null; }
-});
-function show(alg, f) { lastAlg = alg || ''; if (twisty) { twisty.experimentalSetupAlg = lastAlg; } else paint(f); }
+let lastAlg = '';
+function show(alg, f) { lastAlg = alg || ''; paint(f); }
 function paint(f) {
   for (const face of cubeEl.children) {
     const base = 'URFDLB'.indexOf(face.dataset.f) * 9;
@@ -195,7 +177,7 @@ function paint(f) {
 }
 paint(null);
 let drag = null;
-$('scene').addEventListener('pointerdown', e => { if (twisty) return; drag = {x: e.clientX, y: e.clientY, rx, ry}; e.target.setPointerCapture?.(e.pointerId); });
+$('scene').addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, rx, ry}; e.target.setPointerCapture?.(e.pointerId); });
 $('scene').addEventListener('pointermove', e => { if (!drag) return; ry = drag.ry + (e.clientX - drag.x) * 0.6; rx = Math.max(-89, Math.min(89, drag.rx - (e.clientY - drag.y) * 0.6)); setRot(); });
 const endDrag = () => { drag = null; };
 $('scene').addEventListener('pointerup', endDrag); $('scene').addEventListener('pointercancel', endDrag);
@@ -223,14 +205,13 @@ $('hideVar').checked = $('hideVar2').checked = S.hideVar;
 for (const id of ['hideVar', 'hideVar2']) $(id).addEventListener('change', () => {
   S.hideVar = $(id).checked; $('hideVar').checked = $('hideVar2').checked = S.hideVar; save(); renderSols();
 });
-const THEMES = ['auto', 'light', 'dark'];
 function applyTheme() {
-  const t = S.theme || 'auto';
-  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-  $('themebtn').textContent = t === 'auto' ? 'Auto' : t === 'light' ? 'Light' : 'Dark';
+  const t = S.theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  $('themebtn').textContent = t === 'dark' ? 'Light' : 'Dark';
 }
 applyTheme();
-$('themebtn').addEventListener('click', () => { S.theme = THEMES[(THEMES.indexOf(S.theme || 'auto') + 1) % 3]; save(); applyTheme(); });
+$('themebtn').addEventListener('click', () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); });
 $('setbtn').addEventListener('click', () => { const o = $('settings').classList.toggle('open'); $('setbtn').setAttribute('aria-expanded', o); });
 function setMode(m) {
   S.mode = m; save(); pool = null;
