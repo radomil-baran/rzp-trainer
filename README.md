@@ -12,7 +12,7 @@ A solution B is a variant of an earlier main solution A when B = t · q · σ(A)
 t = half turns on one axis in front (R2, L2, R2 L2, F2, B2, F2 B2),
 q = U/D turns, σ = a symmetry (U↔D, R↔L, F↔B, mirror), h = half turns at the end (the group ⟨U2, D2, R2, L2, F2, B2⟩).
 
-**Slice switcher**: under the cube you can switch to the same U/D-layer picture with the other slice cases (4e: side, front and the two diagonals; 2e/6e: two cases). Slice cases that are the same up to symmetry are merged into one button.
+**Slice switcher**: under the cube you can switch to the same U/D-layer picture with the other slice cases (4e: Side, Front, Diag 1 = holes FL+BR, Diag 2 = holes FR+BL; 2e/6e: FR/BL and FL/BR). Slice cases that are the same up to symmetry are merged into one button.
 
 The trigger starts at the first quarter turn of R, L, F or B. Solutions that break EO (F/B quarter turns) are included and tagged `EO`.
 

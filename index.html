@@ -60,9 +60,9 @@ select{border:1px solid var(--line);background:var(--bg);border-radius:8px;paddi
 <style>
 main{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
 .stage{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px}
-.scene{width:min(78vw,300px);height:min(78vw,300px);perspective:900px;touch-action:none;cursor:grab;display:grid;place-items:center;user-select:none}
+.scene{width:min(86vw,340px);height:min(86vw,340px);perspective:900px;touch-action:none;cursor:grab;display:grid;place-items:center;user-select:none}
 .scene:active{cursor:grabbing}
-.cube{--s:min(42vw,160px);width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d}
+.cube{--s:min(48vw,185px);width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d}
 .face{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;background:#101210;border-radius:6px;backface-visibility:hidden}
 .face i{border-radius:4px;display:block}
 .f-F{transform:translateZ(calc(var(--s)/2))}.f-B{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
@@ -114,8 +114,8 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
 /* solutions open: keep the cube in view while the list scrolls */
 @media (max-width:899px){
   body.rev .stage{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px;border-bottom:1px solid var(--line);gap:6px}
-  body.rev .scene{width:132px;height:132px}
-  body.rev .cube{--s:72px}
+  body.rev .scene{width:min(60vw,220px);height:min(60vw,220px)}
+  body.rev .cube{--s:min(32vw,120px)}
   body.rev .hint{display:none}
   body.rev #scr{font-size:13px;min-height:0}
   body.rev #status{font-size:12px;min-height:0}
@@ -283,7 +283,7 @@ function renderSlices() {
   const opts = cur ? RZP.sliceOptions(cur.D, cur.i) : [];
   if (opts.length < 2) { box.innerHTML = ''; box.hidden = true; return; }
   box.hidden = false;
-  box.innerHTML = '<span class="chl">Slice:</span>' + opts.map((o, n) => `<button class="chip" data-n="${n}" aria-pressed="${o.i === cur.i || o.current}">${esc(o.label)}</button>`).join('');
+  box.innerHTML = '<span class="chl">Slice:</span>' + opts.map((o, n) => `<button class="chip" data-n="${n}" title="${esc(o.title)}" aria-pressed="${o.i === cur.i || o.current}">${esc(o.label)}</button>`).join('');
   box.querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
     const o = opts[+b.dataset.n];
     if (busy || o.i === cur.i) return;

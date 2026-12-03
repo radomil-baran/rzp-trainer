@@ -262,9 +262,9 @@
   // ---------- other slices of the same U/D-layer picture ----------
   const SL = { 8: 'FR', 9: 'FL', 10: 'BL', 11: 'BR' };
   const SLICE_LABELS = {
-    1: [['FR = BL', [[8], [10]]], ['FL = BR', [[9], [11]]]],
-    2: [['Side FR+BR = FL+BL', [[8, 11], [9, 10]]], ['Front FR+FL = BR+BL', [[8, 9], [10, 11]]], ['Diagonal FL+BR', [[9, 11]]], ['Diagonal FR+BL', [[8, 10]]]],
-    3: [['Good FR = BL', [[9, 10, 11], [8, 9, 11]]], ['Good FL = BR', [[8, 10, 11], [8, 9, 10]]]]
+    1: [['FR/BL', [[8], [10]], 'bad edge in the slice at FR or BL'], ['FL/BR', [[9], [11]], 'bad edge in the slice at FL or BR']],
+    2: [['Side', [[8, 11], [9, 10]], 'holes FR+BR or FL+BL'], ['Front', [[8, 9], [10, 11]], 'holes FR+FL or BR+BL'], ['Diag 1', [[9, 11]], 'holes FL+BR'], ['Diag 2', [[8, 10]], 'holes FR+BL']],
+    3: [['FR/BL', [[9, 10, 11], [8, 9, 11]], 'good edge in the slice at FR or BL'], ['FL/BR', [[8, 10, 11], [8, 9, 10]], 'good edge in the slice at FL or BR']]
   };
   function canon(D, i) { let b = Infinity; for (const sym of SYMS) { const j = D.idx.get(symKey(D.keys[i], sym)); if (j !== undefined) b = Math.min(b, D.cls[j]); } return b; }
   function sliceOptions(D, i) {
@@ -273,7 +273,7 @@
     const labels = SLICE_LABELS[holes.length];
     if (!labels) return [];
     const out = [];
-    for (const [label, sets] of labels) {
+    for (const [label, sets, title] of labels) {
       const curSet = sets.find(h => h.length === holes.length && h.every(x => holes.includes(x)));
       const h = curSet || sets[0];
       const good = [8, 9, 10, 11].filter(p => !h.includes(p));
@@ -282,8 +282,8 @@
       const j = D.idx.get(co * 495 + e);
       if (j === undefined) continue;
       const c = canon(D, j), same = out.find(o => o.canon === c);
-      if (same) { same.label += ' = ' + label.replace(/^(Diagonal|Side|Front|Good) /, ''); if (curSet) { same.i = j; same.current = true; } continue; }
-      out.push({ label, i: j, canon: c, current: !!curSet });
+      if (same) { same.label += ' = ' + label; same.title += '; ' + title; if (curSet) { same.i = j; same.current = true; } continue; }
+      out.push({ label, title, i: j, canon: c, current: !!curSet });
     }
     return out;
   }
