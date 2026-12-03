@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RZP → DR trener</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet practice tool, like a well-made timer app.
+   IDEA: a training mat: the cube sits in the middle, the solutions sheet slides out under it.
+   PICTURE: the live 3D cube of the current case, draggable.
+   COLOUR and TYPE: white mat, ink text, one green accent; Plex Sans for UI, Plex Mono for moves.
+   LAYOUT: cube and scramble first, buttons under, settings folded, solutions below. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#141615);--card:light-dark(#fff,#1d201e);--ink:light-dark(#151816,#e9ece9);--mute:light-dark(#6a716c,#98a09a);--line:light-dark(#dfe3df,#2e332f);--acc:light-dark(#0f7a4a,#3fcf8e);--accink:light-dark(#fff,#08140e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:18px;margin:0;font-weight:600;letter-spacing:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:8px 12px;min-height:40px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accink);font-weight:600}
+.grow{flex:1}
+.icon{border:1px solid var(--line);background:none;border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer;font-size:14px}
+#settings{padding:12px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--card);display:none}
+#settings.open{display:grid;gap:12px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.row{display:flex;align-items:center;gap:10px}
+.row label{width:9.5em;font-size:14px;color:var(--mute)}
+.row input[type=range]{flex:1;accent-color:var(--acc);min-height:32px}
+.row output{width:1.5em;text-align:right;font-weight:600}
+select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;min-height:40px;flex:1}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+</style>
+<header>
+  <h1>RZP → DR</h1>
+  <div class="seg" role="group" aria-label="Tryb">
+    <button id="m1" aria-pressed="true">Stan dokładny</button>
+    <button id="m2" aria-pressed="false">Niezależny od U/D</button>
+  </div>
+  <div class="grow"></div>
+  <select id="drm" aria-label="RZP" style="flex:0 0 auto"></select>
+  <button class="icon" id="setbtn" aria-expanded="false">Ustawienia</button>
+</header>
+<section id="settings">
+  <div class="row"><label for="maxOpt">Max optymalne</label><input type="range" id="maxOpt" min="1" max="7" step="1"><output id="maxOptV"></output></div>
+  <div class="row"><label for="minTrig">Min trigger</label><input type="range" id="minTrig" min="1" max="7" step="1"><output id="minTrigV"></output></div>
+  <div class="row"><label for="maxTrig">Max trigger</label><input type="range" id="maxTrig" min="1" max="7" step="1"><output id="maxTrigV"></output></div>
+  <label class="chk"><input type="checkbox" id="hideVar"> Ukryj warianty (tryb niezależny od U/D)</label>
+</section>
+
+<style>
+main{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px}
+.scene{width:min(78vw,300px);height:min(78vw,300px);perspective:900px;touch-action:none;cursor:grab;display:grid;place-items:center;user-select:none}
+.scene:active{cursor:grabbing}
+.cube{--s:min(42vw,160px);width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d}
+.face{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;background:#101210;border-radius:6px;backface-visibility:hidden}
+.face i{border-radius:4px;display:block}
+.f-F{transform:translateZ(calc(var(--s)/2))}.f-B{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
+.f-R{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}.f-L{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
+.f-U{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}.f-D{transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}
+#scr{font-size:clamp(15px,2.4vw,18px);text-align:center;max-width:44ch;min-height:2.6em;margin:0}
+#status{font-size:14px;color:var(--mute);text-align:center;min-height:1.4em;margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.seg button:focus-visible,.icon:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.kbd{font-size:12px;opacity:.7;font-weight:400;margin-left:6px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+</style>
+<main>
+  <div class="stage">
+    <div class="scene" id="scene" aria-label="Kostka, przeciągnij, żeby obrócić"><div class="cube" id="cube"></div></div>
+    <p class="hint">Przeciągnij kostkę, żeby ją obrócić. Biały na górze, zielony z przodu.</p>
+    <p id="scr" class="mono"></p>
+    <p id="status">Wczytywanie…</p>
+    <div class="btns">
+      <button class="btn pri" id="next" disabled>Nowy kejs<span class="kbd">spacja</span></button>
+      <button class="btn" id="queue" disabled>Do kolejki<span class="kbd">q</span></button>
+    </div>
+  </div>
+
+<style>
+#sol{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;display:none}
+#sol.on{display:block}
+.solhead{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
+.solhead .row{flex:1 1 260px}
+.meta{font-size:14px;color:var(--mute)}
+.list{display:grid;gap:2px;font-size:16px}
+.s{display:flex;gap:10px;align-items:baseline;padding:3px 6px;border-radius:6px}
+.s .a{flex:1;overflow-wrap:anywhere}
+.s .n{font-size:13px;color:var(--mute);white-space:nowrap}
+.s.main .a{font-weight:600}
+.s.var{padding-left:24px;color:var(--mute)}
+.pre{color:var(--mute);font-weight:400}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:6px;color:var(--mute);font-weight:400}
+.lenhdr{font-size:13px;color:var(--mute);margin:10px 0 2px;border-bottom:1px solid var(--line)}
+footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
+</style>
+  <section id="sol" aria-live="polite">
+    <div class="solhead">
+      <div class="row"><label for="maxDisp">Max wyświetlane</label><input type="range" id="maxDisp" min="1" max="7" step="1"><output id="maxDispV"></output></div>
+      <span class="meta" id="solmeta"></span>
+    </div>
+    <div class="list mono" id="list"></div>
+  </section>
+</main>
+<footer>Oparte na drm doc Evana Browna (licencja MIT). Rozwiązania policzone własnym solverem i sprawdzone z jego danymi. Scrambler: cubejs (MIT).</footer>
+
+<script src="logic.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DRMS = ['4c4e','3c2e','4c2e','4c6e','7c8e','8c8e','3c4e','3c6e','5c4e','5c6e','6c6e'];
+const COL = {U:'#ffffff',D:'#ffd500',F:'#009e60',B:'#0051ba',R:'#c41e3a',L:'#ff5800'};
+let S = {drm:'4c4e', mode:1, maxOpt:5, minTrig:1, maxTrig:6, maxDisp:6, hideVar:false};
+try { Object.assign(S, JSON.parse(localStorage.getItem('rzpdr') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('rzpdr', JSON.stringify(S)); } catch (e) {} };
+let pool = null, cur = null, revealed = false, queue = [], sinceQ = 0, busy = false;
+function saveCur() {
+  try {
+    localStorage.setItem('rzpdr_cur', JSON.stringify(cur ? {drm: cur.drm, mode: cur.mode, key: cur.D.keys[cur.i], alg: cur.alg, revealed} : null));
+    localStorage.setItem('rzpdr_queue', JSON.stringify(queue));
+  } catch (e) {}
+}
+
+// ---- cube drawing ----
+const cubeEl = $('cube');
+for (const F of 'UFRBLD') { const d = document.createElement('div'); d.className = 'face f-' + F; d.dataset.f = F; for (let i = 0; i < 9; i++) d.appendChild(document.createElement('i')); cubeEl.appendChild(d); }
+let rx = -28, ry = -36;
+const setRot = () => { cubeEl.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; };
+setRot();
+function paint(f) {
+  for (const face of cubeEl.children) {
+    const base = 'URFDLB'.indexOf(face.dataset.f) * 9;
+    [...face.children].forEach((s, i) => { s.style.background = f ? COL[f[base + i]] : '#3a3f3b'; });
+  }
+}
+paint(null);
+let drag = null;
+$('scene').addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, rx, ry}; e.target.setPointerCapture?.(e.pointerId); });
+$('scene').addEventListener('pointermove', e => { if (!drag) return; ry = drag.ry + (e.clientX - drag.x) * 0.6; rx = Math.max(-89, Math.min(89, drag.rx - (e.clientY - drag.y) * 0.6)); setRot(); });
+const endDrag = () => { drag = null; };
+$('scene').addEventListener('pointerup', endDrag); $('scene').addEventListener('pointercancel', endDrag);
+
+// ---- settings UI ----
+for (const d of DRMS) { const o = document.createElement('option'); o.value = o.textContent = d; $('drm').appendChild(o); }
+$('drm').value = S.drm;
+function bindRange(id) {
+  const el = $(id), out = $(id + 'V');
+  el.value = S[id]; out.textContent = S[id];
+  el.addEventListener('input', () => {
+    S[id] = +el.value; out.textContent = el.value;
+    if (id === 'minTrig' && S.minTrig > S.maxTrig) { S.maxTrig = S.minTrig; $('maxTrig').value = S.maxTrig; $('maxTrigV').textContent = S.maxTrig; }
+    if (id === 'maxTrig' && S.maxTrig < S.minTrig) { S.minTrig = S.maxTrig; $('minTrig').value = S.minTrig; $('minTrigV').textContent = S.minTrig; }
+    save();
+    if (id === 'maxDisp') renderSols(); else pool = null;
+  });
+}
+['maxOpt', 'minTrig', 'maxTrig', 'maxDisp'].forEach(bindRange);
+$('hideVar').checked = S.hideVar;
+$('hideVar').addEventListener('change', () => { S.hideVar = $('hideVar').checked; save(); renderSols(); });
+$('setbtn').addEventListener('click', () => { const o = $('settings').classList.toggle('open'); $('setbtn').setAttribute('aria-expanded', o); });
+function setMode(m) {
+  S.mode = m; save(); pool = null;
+  $('m1').setAttribute('aria-pressed', m === 1); $('m2').setAttribute('aria-pressed', m === 2);
+}
+setMode(S.mode);
+function switchMode(m) {
+  if (S.mode === m) return;
+  setMode(m);
+  if (cur) { cur.mode = m; saveCur(); renderSols(); status(`${cur.drm} · ${m === 1 ? 'stan dokładny' : 'niezależny od U/D'}`); }
+}
+$('m1').addEventListener('click', () => switchMode(1));
+$('m2').addEventListener('click', () => switchMode(2));
+$('drm').addEventListener('change', () => { S.drm = $('drm').value; save(); pool = null; newCase(); });
+
+// ---- data ----
+const DATA = {};
+async function loadDrm(name) {
+  if (DATA[name]) return DATA[name];
+  status(`Wczytywanie ${name}…`);
+  const res = await fetch('data/' + name + '.txt');
+  if (!res.ok) throw new Error('brak pliku ' + name);
+  const reader = res.body.getReader(); const chunks = []; let got = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; status(`Wczytywanie ${name}: ${(got / 1e6).toFixed(1)} MB`); }
+  const text = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
+  status(`Przygotowanie ${name}…`); await new Promise(r => setTimeout(r, 20));
+  DATA[name] = RZP.buildDrm(name, text);
+  return DATA[name];
+}
+function status(t) { $('status').textContent = t; }
+
+// ---- scrambler worker ----
+let worker = null, wReady = false, wFail = false, wSeq = 0; const wWait = {};
+try {
+  worker = new Worker('scr.js');
+  worker.onmessage = e => {
+    const a = e.data;
+    if (a.cmd === 'init') { wReady = true; if (!cur) status('Gotowe. Naciśnij „Nowy kejs”.'); }
+    else if (wWait[a.id]) { wWait[a.id](a); delete wWait[a.id]; }
+  };
+  worker.onerror = () => { wFail = true; status('Scrambler nie działa, pokazuję scramble awaryjne.'); };
+  worker.postMessage({cmd: 'init'});
+} catch (e) { wFail = true; }
+function solveScramble(seq) {
+  return new Promise(res => {
+    if (wFail || !worker) return res(null);
+    const id = ++wSeq; wWait[id] = a => res(a.alg || null);
+    worker.postMessage({cmd: 'solve', id, scramble: seq});
+    setTimeout(() => { if (wWait[id]) { delete wWait[id]; res(null); } }, 20000);
+  });
+}
+function randomDr(n) {
+  const q = ['U', "U'", 'D', "D'"], h = ['F2', 'B2', 'R2', 'L2'], out = [];
+  for (let i = 0; i < n; i++) { out.push(q[Math.random() * 4 | 0]); out.push(h[Math.random() * 4 | 0]); }
+  return out;
+}
+
+// ---- cases ----
+function buildPool(D) {
+  const o = {maxOpt: S.maxOpt, minTrig: S.minTrig, maxTrig: S.maxTrig}, p = [];
+  if (S.mode === 1) { for (let i = 0; i < D.N; i++) if (RZP.caseOk1(D, i, o)) p.push(i); }
+  else { for (let c = 0; c < D.classes.length; c++) if (RZP.classOk2(D, c, o)) p.push(c); }
+  return p;
+}
+async function newCase(fromQueue) {
+  if (busy) return; busy = true;
+  try {
+    const D = await loadDrm(S.drm);
+    if (!pool) pool = buildPool(D);
+    if (!pool.length) { status('Żaden kejs nie pasuje do ustawień.'); cur = null; paint(null); $('scr').textContent = ''; hideSols(); return; }
+    let pick = null;
+    if (queue.length && (fromQueue || Math.random() * 64 < 2 ** sinceQ)) {
+      const qi = Math.random() * queue.length | 0; pick = queue.splice(qi, 1)[0]; sinceQ = 0;
+    } else sinceQ++;
+    let i, drm = S.drm, mode = S.mode;
+    if (pick) { ({drm, mode, i} = pick); }
+    else if (S.mode === 1) i = pool[Math.random() * pool.length | 0];
+    else { const mem = D.classes[pool[Math.random() * pool.length | 0]]; i = mem[Math.random() * mem.length | 0]; }
+    const DD = await loadDrm(drm);
+    // any solution of this exact state, used to build the setup
+    const any = RZP.solsFree(DD, i, 7)[0];
+    const sol = any.pre.concat(RZP.decode(any.core));
+    const seq = sol.concat(randomDr(40));
+    status('Generuję scramble…');
+    let alg = await solveScramble(seq.join(' '));
+    let fallback = false;
+    if (!alg) { alg = RZP.invSeq(seq).join(' '); fallback = true; }
+    const st = RZP.apply(RZP.ID, RZP.parse(alg));
+    const k = RZP.keyOf(st);
+    if (k !== DD.keys[i] || st.eo.some(x => x)) console.warn('setup check failed', k, DD.keys[i]);
+    cur = {drm, mode, i, alg, D: DD}; revealed = false;
+    paint(RZP.facelets(st));
+    $('scr').textContent = alg;
+    status((fallback ? 'Scramble awaryjne (zdradza rozwiązanie). ' : '') + `${drm} · ${mode === 1 ? 'stan dokładny' : 'niezależny od U/D'}${pick ? ' · z kolejki' : ''}${queue.length ? ` · w kolejce: ${queue.length}` : ''}`);
+    hideSols(); updateButtons(); saveCur();
+  } catch (e) { status('Błąd: ' + e.message); }
+  finally { busy = false; updateButtons(); }
+}
+function reveal() { if (!cur) return; revealed = true; renderSols(); updateButtons(); saveCur(); }
+function hideSols() { $('sol').classList.remove('on'); }
+function updateButtons() {
+  $('next').disabled = busy;
+  $('next').firstChild.textContent = cur && !revealed ? 'Pokaż rozwiązania' : 'Nowy kejs';
+  $('queue').disabled = !cur || busy;
+}
+$('next').addEventListener('click', () => { if (cur && !revealed) reveal(); else newCase(); });
+$('queue').addEventListener('click', () => { if (!cur) return; queue.push({drm: cur.drm, mode: cur.mode, i: cur.i}); saveCur(); newCase(); });
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select')) return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); $('next').click(); }
+  else if (e.key === 'q' && !$('queue').disabled) $('queue').click();
+});
+
+// ---- solutions ----
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const eoTag = core => RZP.decode(core).some(m => 'FB'.includes(m[0]) && !m.endsWith('2')) ? '<span class="tag">EO</span>' : '';
+function renderSols() {
+  if (!cur || !revealed) return;
+  const D = cur.D, L = S.maxDisp; let html = '', meta = '';
+  if (cur.mode === 1) {
+    const list = RZP.solsExact(D, cur.i, L), opt = RZP.optExact(D, cur.i);
+    meta = `optymalne: ${opt <= 7 ? opt : '8+'} · rozwiązań ≤${L}: ${list.length}`;
+    let last = 0;
+    for (const s of list) {
+      if (s.len !== last) { html += `<div class="lenhdr">${s.len} ruchów</div>`; last = s.len; }
+      html += `<div class="s"><span class="a">${esc(RZP.fmt(s.pre.concat(RZP.decode(s.core))))}${eoTag(s.core)}</span><span class="n">t${s.trig}</span></div>`;
+    }
+  } else {
+    const g = RZP.group(RZP.solsFree(D, cur.i, L)), opt = RZP.optFree(D, cur.i);
+    const mains = g.filter(s => s.main);
+    meta = `optymalne (bez pre-AUF): ${opt <= 7 ? opt : '8+'} · głównych: ${mains.length} · wszystkich ≤${L}: ${g.length}`;
+    let last = 0;
+    const line = (s, cls) => `<div class="s ${cls}"><span class="a">${s.pre.length ? `<span class="pre">(${esc(RZP.fmt(s.pre))})</span> ` : ''}${esc(RZP.fmt(RZP.decode(s.core)))}${eoTag(s.core)}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}</span><span class="n">t${s.trig}</span></div>`;
+    for (const m of mains) {
+      if (m.len !== last) { html += `<div class="lenhdr">${m.len} ruchów</div>`; last = m.len; }
+      html += line(m, 'main');
+      if (!S.hideVar) for (const v of g) if (!v.main && v.of === m) html += line(v, 'var');
+    }
+  }
+  $('list').innerHTML = html || '<p class="meta">Brak rozwiązań w tej długości. Zwiększ „Max wyświetlane”.</p>';
+  $('solmeta').textContent = meta;
+  $('sol').classList.add('on');
+}
+status('Przygotowuję scrambler (kilka sekund)…');
+async function restore() {
+  let saved = null;
+  try { queue = JSON.parse(localStorage.getItem('rzpdr_queue') || '[]'); saved = JSON.parse(localStorage.getItem('rzpdr_cur') || 'null'); } catch (e) { queue = []; }
+  if (saved && saved.drm && saved.alg) {
+    const D = await loadDrm(saved.drm), i = D.idx.get(saved.key);
+    if (i !== undefined) {
+      cur = {drm: saved.drm, mode: S.mode, i, alg: saved.alg, D}; revealed = !!saved.revealed;
+      paint(RZP.facelets(RZP.apply(RZP.ID, RZP.parse(saved.alg))));
+      $('scr').textContent = saved.alg;
+      status(`${saved.drm} · ${S.mode === 1 ? 'stan dokładny' : 'niezależny od U/D'} · przywrócony kejs`);
+      if (revealed) renderSols();
+      updateButtons();
+    }
+  }
+  await loadDrm(S.drm);
+  if (!cur) status(wReady || wFail ? 'Gotowe. Naciśnij „Nowy kejs”.' : 'Dane gotowe, czekam na scrambler…');
+  updateButtons();
+}
+restore().catch(e => status('Błąd: ' + e.message));
+updateButtons();
+}
+</script>
+</body>
+</html>
