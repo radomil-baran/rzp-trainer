@@ -77,6 +77,10 @@ main{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
 .btn:focus-visible,.seg button:focus-visible,.icon:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .kbd{font-size:12px;opacity:.7;font-weight:400;margin-left:6px}
 .hint{font-size:13px;color:var(--mute);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+.chl{font-size:13px;color:var(--mute)}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
 </style>
 <main>
   <div class="stage">
@@ -84,6 +88,7 @@ main{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
     <p class="hint">Drag the cube to turn it. White on top, green in front.</p>
     <p id="scr" class="mono"></p>
     <p id="status">Loading…</p>
+    <div class="chips" id="slices" hidden></div>
     <div class="btns">
       <button class="btn pri" id="next" disabled>New case<span class="kbd">space</span></button>
       <button class="btn" id="queue" disabled>Queue<span class="kbd">q</span></button>
@@ -241,6 +246,36 @@ function buildPool(D) {
   else { for (let c = 0; c < D.classes.length; c++) if (RZP.classOk2(D, c, o)) p.push(c); }
   return p;
 }
+async function present(DD, drm, mode, i, note) {
+  const any = RZP.solsFree(DD, i, 7)[0];
+  if (!any) { status('This case has no DR in 7 moves or less.'); return; }
+  const seq = any.pre.concat(RZP.decode(any.core)).concat(randomDr(40));
+  status('Generating scramble…');
+  let alg = await solveScramble(seq.join(' '));
+  let fallback = false;
+  if (!alg) { alg = RZP.invSeq(seq).join(' '); fallback = true; }
+  const st = RZP.apply(RZP.ID, RZP.parse(alg));
+  if (RZP.keyOf(st) !== DD.keys[i] || st.eo.some(x => x)) console.warn('setup check failed');
+  cur = {drm, mode, i, alg, D: DD}; revealed = false;
+  paint(RZP.facelets(st));
+  $('scr').textContent = alg;
+  status((fallback ? 'Fallback scramble (it gives the solution away). ' : '') + `${drm} · ${mode === 1 ? 'exact state' : 'U/D independent'}${note || ''}${queue.length ? ` · queued: ${queue.length}` : ''}`);
+  hideSols(); renderSlices(); updateButtons(); saveCur();
+}
+function renderSlices() {
+  const box = $('slices');
+  const opts = cur ? RZP.sliceOptions(cur.D, cur.i) : [];
+  if (opts.length < 2) { box.innerHTML = ''; box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = '<span class="chl">Slice:</span>' + opts.map((o, n) => `<button class="chip" data-n="${n}" aria-pressed="${o.i === cur.i || o.current}">${esc(o.label)}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
+    const o = opts[+b.dataset.n];
+    if (busy || o.i === cur.i) return;
+    busy = true; updateButtons();
+    try { await present(cur.D, cur.drm, cur.mode, o.i, ' · other slice'); } catch (e) { status('Error: ' + e.message); }
+    finally { busy = false; updateButtons(); }
+  }));
+}
 async function newCase(fromQueue) {
   if (busy) return; busy = true;
   try {
@@ -254,24 +289,17 @@ async function newCase(fromQueue) {
     let i, drm = S.drm, mode = S.mode;
     if (pick) { ({drm, mode, i} = pick); }
     else if (S.mode === 1) i = pool[Math.random() * pool.length | 0];
-    else { const mem = D.classes[pool[Math.random() * pool.length | 0]]; i = mem[Math.random() * mem.length | 0]; }
+    else {
+      // U/D independent: random class, then a random symmetry (U<->D, R<->L, F<->B, mirror) and a random pre-AUF
+      const mem = D.classes[pool[Math.random() * pool.length | 0]];
+      let j = mem[Math.random() * mem.length | 0];
+      const sym = RZP.SYMS[Math.random() * RZP.SYMS.length | 0];
+      const js = D.idx.get(RZP.symKey(D.keys[j], sym));
+      if (js !== undefined) { const m2 = D.classes[D.cls[js]]; j = m2[Math.random() * m2.length | 0]; }
+      i = j;
+    }
     const DD = await loadDrm(drm);
-    // any solution of this exact state, used to build the setup
-    const any = RZP.solsFree(DD, i, 7)[0];
-    const sol = any.pre.concat(RZP.decode(any.core));
-    const seq = sol.concat(randomDr(40));
-    status('Generating scramble…');
-    let alg = await solveScramble(seq.join(' '));
-    let fallback = false;
-    if (!alg) { alg = RZP.invSeq(seq).join(' '); fallback = true; }
-    const st = RZP.apply(RZP.ID, RZP.parse(alg));
-    const k = RZP.keyOf(st);
-    if (k !== DD.keys[i] || st.eo.some(x => x)) console.warn('setup check failed', k, DD.keys[i]);
-    cur = {drm, mode, i, alg, D: DD}; revealed = false;
-    paint(RZP.facelets(st));
-    $('scr').textContent = alg;
-    status((fallback ? 'Fallback scramble (it gives the solution away). ' : '') + `${drm} · ${mode === 1 ? 'exact state' : 'U/D independent'}${pick ? ' · from queue' : ''}${queue.length ? ` · queued: ${queue.length}` : ''}`);
-    hideSols(); updateButtons(); saveCur();
+    await present(DD, drm, mode, i, pick ? ' · from queue' : '');
   } catch (e) { status('Error: ' + e.message); }
   finally { busy = false; updateButtons(); }
 }
@@ -326,7 +354,7 @@ async function restore() {
       $('scr').textContent = saved.alg;
       status(`${saved.drm} · ${S.mode === 1 ? 'exact state' : 'U/D independent'} · restored case`);
       if (revealed) renderSols();
-      updateButtons();
+      renderSlices(); updateButtons();
     }
   }
   await loadDrm(S.drm);

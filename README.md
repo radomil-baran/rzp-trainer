@@ -6,11 +6,13 @@ Live: https://radomil-baran.github.io/rzp-trainer/
 
 ## Modes
 - **Exact state**: as in drm doc. One case is one exact state; the length counts the pre-AUF. Solutions are grouped the same way as below.
-- **U/D independent**: one case is the class of states that differ only by U/D turns. Solutions are shown as `(pre-AUF) solution`; length and trigger are counted after the pre-AUF. Main solutions are bold, obvious variants are listed under them and can be hidden.
+- **U/D independent**: one case is the class of states that differ only by U/D turns. Solutions are shown as `(pre-AUF) solution`; length and trigger are counted after the pre-AUF. Main solutions are bold, obvious variants are listed under them and can be hidden. Each case is shown with a random pre-AUF and a random symmetry (U↔D, R↔L, F↔B, mirror).
 
 A solution B is a variant of an earlier main solution A when B = t · q · σ(A) · h, where
 t = half turns on one axis in front (R2, L2, R2 L2, F2, B2, F2 B2),
 q = U/D turns, σ = a symmetry (U↔D, R↔L, F↔B, mirror), h = half turns at the end (the group ⟨U2, D2, R2, L2, F2, B2⟩).
+
+**Slice switcher**: under the cube you can switch to the same U/D-layer picture with the other slice cases (4e: side, front and the two diagonals; 2e/6e: two cases). Slice cases that are the same up to symmetry are merged into one button.
 
 The trigger starts at the first quarter turn of R, L, F or B. Solutions that break EO (F/B quarter turns) are included and tagged `EO`.
 

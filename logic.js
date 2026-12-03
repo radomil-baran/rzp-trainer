@@ -175,6 +175,18 @@
   const SYMS = [];
   for (const r of ROT) for (const mir of [false, true]) SYMS.push({ map: mir ? Object.fromEntries(Object.entries(r).map(([k, v]) => [k, { R: 'L', L: 'R' }[v] || v])) : r, mir });
   function symSeq(sym, ms) { return ms.map(m => { const f = sym.map[m[0]], suf = m.slice(1); return f + (sym.mir ? (suf === '2' ? '2' : (suf === "'" ? '' : "'")) : suf); }); }
+  // symmetry acting on an RZP key: positions move with the faces, a mirror reverses corner twists
+  const CPOS = MODEL.CC.map(c => c.slice().sort().join('')), EPOS = MODEL.EC.map(c => c.slice().sort().join(''));
+  for (const sym of SYMS) {
+    sym.cmap = MODEL.CC.map(c => CPOS.indexOf(c.map(f => sym.map[f]).sort().join('')));
+    sym.emap = MODEL.EC.map(c => EPOS.indexOf(c.map(f => sym.map[f]).sort().join('')));
+  }
+  function symKey(k, sym) {
+    const st = stateOfKey(k), co = new Array(8), ep = new Array(12).fill(0);
+    for (let p = 0; p < 8; p++) co[sym.cmap[p]] = sym.mir ? (3 - st.co[p]) % 3 : st.co[p];
+    for (let p = 0; p < 12; p++) if (st.ep[p] >= 8) ep[sym.emap[p]] = 8;
+    return keyOf({ cp: ID.cp, co, ep, eo: ID.eo });
+  }
   const QS = [];
   for (const u of ['', 'U', 'U2', "U'"]) for (const d of ['', 'D', 'D2', "D'"]) QS.push(seqState([u, d].filter(Boolean)));
 
@@ -247,6 +259,35 @@
     return f;
   }
 
-  const api = { MV, MS, ID, mul, inv, apply, seqState, parse, invSeq, keyOf, stateOfKey, decode, trigOf, PRE, buildDrm, solsExact, solsFree, caseOk1, classOk2, optExact, optFree, inH, group, fmt, facelets, SYMS, symSeq, cosetKey };
+  // ---------- other slices of the same U/D-layer picture ----------
+  const SL = { 8: 'FR', 9: 'FL', 10: 'BL', 11: 'BR' };
+  const SLICE_LABELS = {
+    1: [['FR = BL', [[8], [10]]], ['FL = BR', [[9], [11]]]],
+    2: [['Side FR+BR = FL+BL', [[8, 11], [9, 10]]], ['Front FR+FL = BR+BL', [[8, 9], [10, 11]]], ['Diagonal FL+BR', [[9, 11]]], ['Diagonal FR+BL', [[8, 10]]]],
+    3: [['Good FR = BL', [[9, 10, 11], [8, 9, 11]]], ['Good FL = BR', [[8, 10, 11], [8, 9, 10]]]]
+  };
+  function canon(D, i) { let b = Infinity; for (const sym of SYMS) { const j = D.idx.get(symKey(D.keys[i], sym)); if (j !== undefined) b = Math.min(b, D.cls[j]); } return b; }
+  function sliceOptions(D, i) {
+    const k = D.keys[i], co = Math.floor(k / 495), pos = COMBS[k % 495];
+    const ud = pos.filter(p => p < 8), holes = [8, 9, 10, 11].filter(p => !pos.includes(p));
+    const labels = SLICE_LABELS[holes.length];
+    if (!labels) return [];
+    const out = [];
+    for (const [label, sets] of labels) {
+      const curSet = sets.find(h => h.length === holes.length && h.every(x => holes.includes(x)));
+      const h = curSet || sets[0];
+      const good = [8, 9, 10, 11].filter(p => !h.includes(p));
+      const mask = ud.concat(good).reduce((m, p) => m | (1 << p), 0);
+      let e = -1; for (let t = 0; t < COMBS.length; t++) if (COMBS[t].reduce((m, p) => m | (1 << p), 0) === mask) { e = t; break; }
+      const j = D.idx.get(co * 495 + e);
+      if (j === undefined) continue;
+      const c = canon(D, j), same = out.find(o => o.canon === c);
+      if (same) { same.label += ' = ' + label.replace(/^(Diagonal|Side|Front|Good) /, ''); if (curSet) { same.i = j; same.current = true; } continue; }
+      out.push({ label, i: j, canon: c, current: !!curSet });
+    }
+    return out;
+  }
+
+  const api = { MV, MS, ID, mul, inv, apply, seqState, parse, invSeq, keyOf, stateOfKey, decode, trigOf, PRE, buildDrm, solsExact, solsFree, caseOk1, classOk2, optExact, optFree, inH, group, fmt, facelets, SYMS, symSeq, cosetKey, symKey, COMBS, sliceOptions };
   if (typeof module !== 'undefined') module.exports = api; else root.RZP = api;
 })(this);
