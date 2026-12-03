@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RZP → DR trener</title>
+<title>RZP → DR trainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -42,19 +42,19 @@ select{border:1px solid var(--line);background:var(--bg);border-radius:8px;paddi
 </style>
 <header>
   <h1>RZP → DR</h1>
-  <div class="seg" role="group" aria-label="Tryb">
-    <button id="m1" aria-pressed="true">Stan dokładny</button>
-    <button id="m2" aria-pressed="false">Niezależny od U/D</button>
+  <div class="seg" role="group" aria-label="Mode">
+    <button id="m1" aria-pressed="true">Exact state</button>
+    <button id="m2" aria-pressed="false">U/D independent</button>
   </div>
   <div class="grow"></div>
   <select id="drm" aria-label="RZP" style="flex:0 0 auto"></select>
-  <button class="icon" id="setbtn" aria-expanded="false">Ustawienia</button>
+  <button class="icon" id="setbtn" aria-expanded="false">Settings</button>
 </header>
 <section id="settings">
-  <div class="row"><label for="maxOpt">Max optymalne</label><input type="range" id="maxOpt" min="1" max="7" step="1"><output id="maxOptV"></output></div>
+  <div class="row"><label for="maxOpt">Max optimal</label><input type="range" id="maxOpt" min="1" max="7" step="1"><output id="maxOptV"></output></div>
   <div class="row"><label for="minTrig">Min trigger</label><input type="range" id="minTrig" min="1" max="7" step="1"><output id="minTrigV"></output></div>
   <div class="row"><label for="maxTrig">Max trigger</label><input type="range" id="maxTrig" min="1" max="7" step="1"><output id="maxTrigV"></output></div>
-  <label class="chk"><input type="checkbox" id="hideVar"> Ukryj warianty (tryb niezależny od U/D)</label>
+  <label class="chk"><input type="checkbox" id="hideVar"> Hide variants (U/D independent mode)</label>
 </section>
 
 <style>
@@ -80,13 +80,13 @@ main{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
 </style>
 <main>
   <div class="stage">
-    <div class="scene" id="scene" aria-label="Kostka, przeciągnij, żeby obrócić"><div class="cube" id="cube"></div></div>
-    <p class="hint">Przeciągnij kostkę, żeby ją obrócić. Biały na górze, zielony z przodu.</p>
+    <div class="scene" id="scene" aria-label="Cube, drag to turn it"><div class="cube" id="cube"></div></div>
+    <p class="hint">Drag the cube to turn it. White on top, green in front.</p>
     <p id="scr" class="mono"></p>
-    <p id="status">Wczytywanie…</p>
+    <p id="status">Loading…</p>
     <div class="btns">
-      <button class="btn pri" id="next" disabled>Nowy kejs<span class="kbd">spacja</span></button>
-      <button class="btn" id="queue" disabled>Do kolejki<span class="kbd">q</span></button>
+      <button class="btn pri" id="next" disabled>New case<span class="kbd">space</span></button>
+      <button class="btn" id="queue" disabled>Queue<span class="kbd">q</span></button>
     </div>
   </div>
 
@@ -109,19 +109,22 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
 </style>
   <section id="sol" aria-live="polite">
     <div class="solhead">
-      <div class="row"><label for="maxDisp">Max wyświetlane</label><input type="range" id="maxDisp" min="1" max="7" step="1"><output id="maxDispV"></output></div>
+      <div class="row"><label for="maxDisp">Max shown</label><input type="range" id="maxDisp" min="1" max="7" step="1"><output id="maxDispV"></output></div>
       <span class="meta" id="solmeta"></span>
     </div>
     <div class="list mono" id="list"></div>
   </section>
 </main>
-<footer>Pomysł: drm doc Evana Browna. Rozwiązania policzone własnym solverem. Scrambler: cubejs (MIT).</footer>
+<footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT).</footer>
 
 <script src="logic.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
-const DRMS = ['4c4e','3c2e','4c2e','4c6e','7c8e','8c8e','3c4e','3c6e','5c4e','5c6e','6c6e'];
+const COMMON = ['4c4e','3c2e','4c2e','4c6e','7c8e','8c8e','3c4e','3c6e','5c4e','5c6e','6c6e'];
+const ALL = [];
+for (const c of [0,2,3,4,5,6,7,8]) for (const e of [0,2,4,6,8]) { const n = c + 'c' + e + 'e'; if (n !== '0c0e' && !['2c8e','6c0e','7c0e'].includes(n)) ALL.push(n); }
+const DRMS = COMMON.concat(ALL.filter(n => !COMMON.includes(n)));
 const COL = {U:'#ffffff',D:'#ffd500',F:'#009e60',B:'#0051ba',R:'#c41e3a',L:'#ff5800'};
 let S = {drm:'4c4e', mode:1, maxOpt:5, minTrig:1, maxTrig:6, maxDisp:6, hideVar:false};
 try { Object.assign(S, JSON.parse(localStorage.getItem('rzpdr') || '{}')); } catch (e) {}
@@ -154,7 +157,11 @@ const endDrag = () => { drag = null; };
 $('scene').addEventListener('pointerup', endDrag); $('scene').addEventListener('pointercancel', endDrag);
 
 // ---- settings UI ----
-for (const d of DRMS) { const o = document.createElement('option'); o.value = o.textContent = d; $('drm').appendChild(o); }
+for (const [label, list] of [['Common', COMMON], ['Other', ALL.filter(n => !COMMON.includes(n))]]) {
+  const g = document.createElement('optgroup'); g.label = label;
+  for (const d of list) { const o = document.createElement('option'); o.value = o.textContent = d; g.appendChild(o); }
+  $('drm').appendChild(g);
+}
 $('drm').value = S.drm;
 function bindRange(id) {
   const el = $(id), out = $(id + 'V');
@@ -179,7 +186,7 @@ setMode(S.mode);
 function switchMode(m) {
   if (S.mode === m) return;
   setMode(m);
-  if (cur) { cur.mode = m; saveCur(); renderSols(); status(`${cur.drm} · ${m === 1 ? 'stan dokładny' : 'niezależny od U/D'}`); }
+  if (cur) { cur.mode = m; saveCur(); renderSols(); status(`${cur.drm} · ${m === 1 ? 'exact state' : 'U/D independent'}`); }
 }
 $('m1').addEventListener('click', () => switchMode(1));
 $('m2').addEventListener('click', () => switchMode(2));
@@ -189,13 +196,13 @@ $('drm').addEventListener('change', () => { S.drm = $('drm').value; save(); pool
 const DATA = {};
 async function loadDrm(name) {
   if (DATA[name]) return DATA[name];
-  status(`Wczytywanie ${name}…`);
+  status(`Loading ${name}…`);
   const res = await fetch('data/' + name + '.txt');
-  if (!res.ok) throw new Error('brak pliku ' + name);
+  if (!res.ok) throw new Error('missing file ' + name);
   const reader = res.body.getReader(); const chunks = []; let got = 0;
-  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; status(`Wczytywanie ${name}: ${(got / 1e6).toFixed(1)} MB`); }
+  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; status(`Loading ${name}: ${(got / 1e6).toFixed(1)} MB`); }
   const text = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
-  status(`Przygotowanie ${name}…`); await new Promise(r => setTimeout(r, 20));
+  status(`Preparing ${name}…`); await new Promise(r => setTimeout(r, 20));
   DATA[name] = RZP.buildDrm(name, text);
   return DATA[name];
 }
@@ -207,10 +214,10 @@ try {
   worker = new Worker('scr.js');
   worker.onmessage = e => {
     const a = e.data;
-    if (a.cmd === 'init') { wReady = true; if (!cur) status('Gotowe. Naciśnij „Nowy kejs”.'); }
+    if (a.cmd === 'init') { wReady = true; if (!cur) status('Ready. Press “New case”.'); }
     else if (wWait[a.id]) { wWait[a.id](a); delete wWait[a.id]; }
   };
-  worker.onerror = () => { wFail = true; status('Scrambler nie działa, pokazuję scramble awaryjne.'); };
+  worker.onerror = () => { wFail = true; status('Scrambler unavailable, showing a fallback scramble.'); };
   worker.postMessage({cmd: 'init'});
 } catch (e) { wFail = true; }
 function solveScramble(seq) {
@@ -239,7 +246,7 @@ async function newCase(fromQueue) {
   try {
     const D = await loadDrm(S.drm);
     if (!pool) pool = buildPool(D);
-    if (!pool.length) { status('Żaden kejs nie pasuje do ustawień.'); cur = null; paint(null); $('scr').textContent = ''; hideSols(); return; }
+    if (!pool.length) { status('No case matches these settings.'); cur = null; paint(null); $('scr').textContent = ''; hideSols(); return; }
     let pick = null;
     if (queue.length && (fromQueue || Math.random() * 64 < 2 ** sinceQ)) {
       const qi = Math.random() * queue.length | 0; pick = queue.splice(qi, 1)[0]; sinceQ = 0;
@@ -253,7 +260,7 @@ async function newCase(fromQueue) {
     const any = RZP.solsFree(DD, i, 7)[0];
     const sol = any.pre.concat(RZP.decode(any.core));
     const seq = sol.concat(randomDr(40));
-    status('Generuję scramble…');
+    status('Generating scramble…');
     let alg = await solveScramble(seq.join(' '));
     let fallback = false;
     if (!alg) { alg = RZP.invSeq(seq).join(' '); fallback = true; }
@@ -263,16 +270,16 @@ async function newCase(fromQueue) {
     cur = {drm, mode, i, alg, D: DD}; revealed = false;
     paint(RZP.facelets(st));
     $('scr').textContent = alg;
-    status((fallback ? 'Scramble awaryjne (zdradza rozwiązanie). ' : '') + `${drm} · ${mode === 1 ? 'stan dokładny' : 'niezależny od U/D'}${pick ? ' · z kolejki' : ''}${queue.length ? ` · w kolejce: ${queue.length}` : ''}`);
+    status((fallback ? 'Fallback scramble (it gives the solution away). ' : '') + `${drm} · ${mode === 1 ? 'exact state' : 'U/D independent'}${pick ? ' · from queue' : ''}${queue.length ? ` · queued: ${queue.length}` : ''}`);
     hideSols(); updateButtons(); saveCur();
-  } catch (e) { status('Błąd: ' + e.message); }
+  } catch (e) { status('Error: ' + e.message); }
   finally { busy = false; updateButtons(); }
 }
 function reveal() { if (!cur) return; revealed = true; renderSols(); updateButtons(); saveCur(); }
 function hideSols() { $('sol').classList.remove('on'); }
 function updateButtons() {
   $('next').disabled = busy;
-  $('next').firstChild.textContent = cur && !revealed ? 'Pokaż rozwiązania' : 'Nowy kejs';
+  $('next').firstChild.textContent = cur && !revealed ? 'Show solutions' : 'New case';
   $('queue').disabled = !cur || busy;
 }
 $('next').addEventListener('click', () => { if (cur && !revealed) reveal(); else newCase(); });
@@ -291,29 +298,29 @@ function renderSols() {
   const D = cur.D, L = S.maxDisp; let html = '', meta = '';
   if (cur.mode === 1) {
     const list = RZP.solsExact(D, cur.i, L), opt = RZP.optExact(D, cur.i);
-    meta = `optymalne: ${opt <= 7 ? opt : '8+'} · rozwiązań ≤${L}: ${list.length}`;
+    meta = `optimal: ${opt <= 7 ? opt : '8+'} · solutions ≤${L}: ${list.length}`;
     let last = 0;
     for (const s of list) {
-      if (s.len !== last) { html += `<div class="lenhdr">${s.len} ruchów</div>`; last = s.len; }
+      if (s.len !== last) { html += `<div class="lenhdr">${s.len} moves</div>`; last = s.len; }
       html += `<div class="s"><span class="a">${esc(RZP.fmt(s.pre.concat(RZP.decode(s.core))))}${eoTag(s.core)}</span><span class="n">t${s.trig}</span></div>`;
     }
   } else {
     const g = RZP.group(RZP.solsFree(D, cur.i, L)), opt = RZP.optFree(D, cur.i);
     const mains = g.filter(s => s.main);
-    meta = `optymalne (bez pre-AUF): ${opt <= 7 ? opt : '8+'} · głównych: ${mains.length} · wszystkich ≤${L}: ${g.length}`;
+    meta = `optimal (after pre-AUF): ${opt <= 7 ? opt : '8+'} · main: ${mains.length} · all ≤${L}: ${g.length}`;
     let last = 0;
     const line = (s, cls) => `<div class="s ${cls}"><span class="a">${s.pre.length ? `<span class="pre">(${esc(RZP.fmt(s.pre))})</span> ` : ''}${esc(RZP.fmt(RZP.decode(s.core)))}${eoTag(s.core)}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}</span><span class="n">t${s.trig}</span></div>`;
     for (const m of mains) {
-      if (m.len !== last) { html += `<div class="lenhdr">${m.len} ruchów</div>`; last = m.len; }
+      if (m.len !== last) { html += `<div class="lenhdr">${m.len} moves</div>`; last = m.len; }
       html += line(m, 'main');
       if (!S.hideVar) for (const v of g) if (!v.main && v.of === m) html += line(v, 'var');
     }
   }
-  $('list').innerHTML = html || '<p class="meta">Brak rozwiązań w tej długości. Zwiększ „Max wyświetlane”.</p>';
+  $('list').innerHTML = html || '<p class="meta">No solutions this short. Raise “Max shown”.</p>';
   $('solmeta').textContent = meta;
   $('sol').classList.add('on');
 }
-status('Przygotowuję scrambler (kilka sekund)…');
+status('Preparing the scrambler (a few seconds)…');
 async function restore() {
   let saved = null;
   try { queue = JSON.parse(localStorage.getItem('rzpdr_queue') || '[]'); saved = JSON.parse(localStorage.getItem('rzpdr_cur') || 'null'); } catch (e) { queue = []; }
@@ -323,16 +330,16 @@ async function restore() {
       cur = {drm: saved.drm, mode: S.mode, i, alg: saved.alg, D}; revealed = !!saved.revealed;
       paint(RZP.facelets(RZP.apply(RZP.ID, RZP.parse(saved.alg))));
       $('scr').textContent = saved.alg;
-      status(`${saved.drm} · ${S.mode === 1 ? 'stan dokładny' : 'niezależny od U/D'} · przywrócony kejs`);
+      status(`${saved.drm} · ${S.mode === 1 ? 'exact state' : 'U/D independent'} · restored case`);
       if (revealed) renderSols();
       updateButtons();
     }
   }
   await loadDrm(S.drm);
-  if (!cur) status(wReady || wFail ? 'Gotowe. Naciśnij „Nowy kejs”.' : 'Dane gotowe, czekam na scrambler…');
+  if (!cur) status(wReady || wFail ? 'Ready. Press “New case”.' : 'Data ready, waiting for the scrambler…');
   updateButtons();
 }
-restore().catch(e => status('Błąd: ' + e.message));
+restore().catch(e => status('Error: ' + e.message));
 updateButtons();
 }
 </script>

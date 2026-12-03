@@ -1,20 +1,28 @@
 # RZP → DR trainer
 
-Trener przejść RZP (DRM) → DR do FMC. Pomysł zainspirowany [drm doc](https://github.com/evanbrown96/drm_doc) Evana Browna.
+A trainer for RZP (DRM) → DR finishes in FMC. Idea from Evan Brown's [drm doc](https://github.com/evanbrown96/drm_doc).
 
-## Tryby
-- **Stan dokładny** – jak u Evana: dokładny stan, długość liczona razem z pre-AUF-em.
-- **Niezależny od U/D** – kejs to klasa stanów różniących się ruchami U/D. Rozwiązania pokazane jako `(pre-AUF) rozwiązanie`, długość i trigger liczone bez pre-AUF-u. Główne rozwiązania są pogrubione, oczywiste warianty pod nimi (można je ukryć).
+Live: https://radomil-baran.github.io/rzp-trainer/
 
-Wariant: rozwiązanie B jest wariantem głównego A, gdy B = t · q · σ(A) · h, gdzie
-t – ruchy podwójne z przodu na jednej osi (R2, L2, R2 L2, F2, B2, F2 B2),
-q – ruchy U/D, σ – symetria (U↔D, R↔L, F↔B, odbicie), h – ruchy podwójne na końcu (grupa ⟨U2,D2,R2,L2,F2,B2⟩).
+## Modes
+- **Exact state**: as in drm doc. One case is one exact state; the length counts the pre-AUF.
+- **U/D independent**: one case is the class of states that differ only by U/D turns. Solutions are shown as `(pre-AUF) solution`; length and trigger are counted after the pre-AUF. Main solutions are bold, obvious variants are listed under them and can be hidden.
 
-## Dane
-`data/<RZP>.txt`: w każdej linii `klucz:rozw:rozw...`, gdzie klucz = indeks orientacji rogów × 495 + indeks pozycji krawędzi E, a rozwiązanie to litery a–r (U U' U2 D D' D2 R R' R2 L L' L2 F F' F2 B B' B2).
-Zapisane są wszystkie rozwiązania do 7 ruchów zaczynające się od ruchu innego niż U/D, kończące się ćwiartką R/L/F/B (zgodnie z ruchem wskazówek zegara), bez wcześniejszego DR i bez zbędnego „X2 Y” na końcu. Dla każdego kejsu wszystkich 11 RZP lista do 7 ruchów pokrywa się dokładnie z danymi drm doc (sprawdzone).
+A solution B is a variant of an earlier main solution A when B = t · q · σ(A) · h, where
+t = half turns on one axis in front (R2, L2, R2 L2, F2, B2, F2 B2),
+q = U/D turns, σ = a symmetry (U↔D, R↔L, F↔B, mirror), h = half turns at the end (the group ⟨U2, D2, R2, L2, F2, B2⟩).
 
-Odtworzenie: `tools/build_data.sh` (wymaga modelu kostki `cube.py` – patrz `tools/tables.py`).
+The trigger starts at the first quarter turn of R, L, F or B. Solutions that break EO (F/B quarter turns) are included and tagged `EO`.
 
-## Licencje
-Kod: MIT (`LICENSE`). Dołączony scrambler cubejs (`cube.js`, `solve.js`): © Petri Lehtinen, Ludovic Fernandez, MIT, `third_party/cubejs-LICENSE`.
+## RZPs
+All of them: 0c2e … 8c8e, 36 in total. 2c8e, 6c0e and 7c0e are missing because none of their cases has a DR in 7 moves or less.
+
+## Data
+`data/<RZP>.txt`: one line per case that has a solution, `key:sol:sol...`, where key = corner orientation index × 495 + E-slice position index, and each solution is a string of letters a–r for U U' U2 D D' D2 R R' R2 L L' L2 F F' F2 B B' B2.
+Stored: all solutions of up to 7 moves that start with a move other than U/D, end with a clockwise quarter turn of R/L/F/B, reach DR only at the end, and do not end in a redundant "X2 Y" on one axis.
+For every case of the 11 RZPs in drm doc, the list of solutions of up to 7 moves matches drm doc's data exactly.
+
+Rebuild with `tools/build_data.sh`.
+
+## Licences
+Code: MIT (`LICENSE`). The bundled scrambler cubejs (`cube.js`, `solve.js`) is © Petri Lehtinen and Ludovic Fernandez, MIT, see `third_party/cubejs-LICENSE`.

@@ -1,12 +1,17 @@
 #!/bin/sh
-# Rebuilds data/*.txt: every RZP case, all DR solutions of up to 7 moves that start with a non-U/D move.
-# Needs: python3 with tools/cube.py-style model (see tables.py), gcc.
+# Rebuilds data/*.txt: for every RZP (XcYe), every case and all DR solutions of up to 7 moves
+# that start with a move other than U/D. Needs python3 and gcc.
 set -e
 cd "$(dirname "$0")"
-python3 tables.py            # writes tables.bin (move tables for corner orientation, edge orientation, E-slice)
+python3 tables.py            # writes tables.bin (move tables: corner orientation, edge orientation, E-slice positions)
 gcc -O2 -o core core.c
-for d in 3c2e:3:1 3c4e:3:2 3c6e:3:3 4c2e:4:1 4c4e:4:2 4c6e:4:3 5c4e:5:2 5c6e:5:3 6c6e:6:3 7c8e:7:4 8c8e:8:4; do
-  n=${d%%:*}; r=${d#*:}; c=${r%%:*}; k=${r#*:}
-  ./core $c $k 7 tmp_$n.txt
-  grep ':' tmp_$n.txt > ../data/$n.txt; rm tmp_$n.txt
+for c in 0 2 3 4 5 6 7 8; do
+  for k in 0 1 2 3 4; do
+    [ "$c" = 0 ] && [ "$k" = 0 ] && continue          # 0c0e is DR already
+    n="${c}c$((2*k))e"
+    ./core $c $k 7 tmp_$n.txt
+    grep ':' tmp_$n.txt > ../data/$n.txt || true
+    rm tmp_$n.txt
+    [ -s ../data/$n.txt ] || rm ../data/$n.txt        # no solution of 7 moves or less (2c8e, 6c0e, 7c0e)
+  done
 done
