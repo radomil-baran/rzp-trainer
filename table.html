@@ -87,7 +87,8 @@ main{max-width:1500px;margin:0 auto;padding:12px max(3vw,10px) 40px}
 .pic .best{font-size:13px;color:var(--mute)}
 .pic .best b{color:var(--ink)}
 .pic svg{width:140px;height:auto}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px 16px}
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:16px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:4px}
+.col{scroll-snap-align:start}
 .col h3{margin:0 0 4px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:2px}
 .col h3 span{color:var(--mute);font-weight:400}
 .list{font-size:13px;line-height:1.55}
@@ -247,9 +248,9 @@ function renderShapeButtons() {
 // ---- rows ----
 function cellHtml(c) {
   if (c.same) return `<p class="none">same as ${esc(c.same)}</p>`;
-  if (c.opt > 7) return '<p class="none">no DR in 7 moves or less</p>';
+  if (c.opt > 7) return '<p class="none">shortest 8+</p>';
   const g = RZP.group(RZP.solsFree(D, c.i, T.maxDisp));
-  if (!g.length) return `<p class="none">shortest is ${c.opt}; raise “Max shown”</p>`;
+  if (!g.length) return `<p class="none">shortest ${c.opt}</p>`;
   let h = '';
   const line = (s, cls) => `<div class="s ${cls}"><span class="a">${s.pre.length ? `<span class="pre">(${esc(RZP.fmt(s.pre))})</span> ` : ''}${esc(RZP.fmt(RZP.decode(s.core)))}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}${s.rel && s.rel !== '0c0' ? `<span class="tag qt" title="DR subset relative to the first solution: ${s.rel}">${s.rel.slice(-1)}q</span>` : ''}</span><span class="n">${s.len}</span></div>`;
   for (const m of g.filter(s => s.main)) {
