@@ -111,6 +111,7 @@ main{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
 .s.var{padding-left:24px;color:var(--mute)}
 .pre{color:var(--mute);font-weight:400}
 .tag{font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:6px;color:var(--mute);font-weight:400}
+.tag.qt{border-color:var(--acc);color:var(--acc)}
 .lenhdr{font-size:13px;color:var(--mute);margin:10px 0 2px;border-bottom:1px solid var(--line)}
 footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
 /* solutions open: keep the cube in view while the list scrolls */
@@ -144,7 +145,7 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
 </main>
 <footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT).</footer>
 
-<script src="logic.js?v=11"></script>
+<script src="logic.js?v=12"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -364,7 +365,7 @@ function renderSols() {
   meta = `${exact ? 'optimal' : 'optimal (after pre-AUF)'}: ${opt <= 7 ? opt : '8+'} · main: ${mains.length} · all ≤${L}: ${g.length}`;
   const alg = s => exact ? esc(RZP.fmt(s.pre.concat(RZP.decode(s.core))))
     : (s.pre.length ? `<span class="pre">(${esc(RZP.fmt(s.pre))})</span> ` : '') + esc(RZP.fmt(RZP.decode(s.core)));
-  const line = (s, cls) => `<div class="s ${cls}"><span class="a">${alg(s)}${eoTag(s.core)}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}</span><span class="n">t${s.trig}</span></div>`;
+  const line = (s, cls) => `<div class="s ${cls}"><span class="a">${alg(s)}${eoTag(s.core)}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}${s.main && s.rel ? `<span class="tag qt" title="DR subset relative to the first solution: ${s.rel}">${s.rel.slice(-1)}q</span>` : ''}</span><span class="n">t${s.trig}</span></div>`;
   let last = 0;
   for (const m of mains) {
     if (m.len !== last) { html += `<div class="lenhdr">${m.len} moves</div>`; last = m.len; }
