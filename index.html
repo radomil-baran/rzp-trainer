@@ -51,7 +51,7 @@ select{border:1px solid var(--line);background:var(--bg);border-radius:8px;paddi
     <button id="m1" aria-pressed="true">Exact state</button>
     <button id="m2" aria-pressed="false">U/D independent</button>
   </div>
-  <a class="icon" href="cases.html?v=18" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">Cases table</a>
+  <a class="icon" href="cases.html?v=19" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">Cases table</a>
   <div class="grow"></div>
   <select id="drm" aria-label="RZP" style="flex:0 0 auto"></select>
   <button class="icon" id="themebtn" title="Light / dark">Dark</button>
@@ -149,11 +149,11 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
     <div class="list mono" id="list"></div>
   </section>
 </main>
-<footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT). · v18</footer>
+<footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT). · v19</footer>
 
 <script>
 // stale-copy guard: if the browser served an old copy of this page, refresh the cached files once and reload
-const VER = '18';
+const VER = '19';
 (async () => {
   try {
     const v = (await (await fetch('version.txt', {cache: 'no-store'})).text()).trim();
@@ -164,7 +164,7 @@ const VER = '18';
   } catch (e) {}
 })();
 </script>
-<script src="logic.js?v=18"></script>
+<script src="logic.js?v=19"></script>
 <script>
 {
 const $ = id => document.getElementById(id);

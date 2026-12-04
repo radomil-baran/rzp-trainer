@@ -47,7 +47,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 </style>
 <header>
   <h1>RZP → DR · cases</h1>
-  <a class="icon" href="index.html?v=18">Trainer</a>
+  <a class="icon" href="index.html?v=19">Trainer</a>
   <div class="grow"></div>
   <select id="drm" aria-label="RZP"></select>
   <button class="icon" id="themebtn" title="Light / dark">Dark</button>
@@ -87,9 +87,9 @@ main{max-width:1500px;margin:0 auto;padding:12px max(3vw,10px) 40px}
 .pic .best{font-size:13px;color:var(--mute)}
 .pic .best b{color:var(--ink)}
 .pic svg{width:140px;height:auto}
-.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 22px;align-items:start}
-@media (max-width:1320px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}}
+/* slice columns: equal widths, aligned from row to row, always in one line; swipe sideways when they do not fit */
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:10px 16px;align-items:start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:4px}
+.col{scroll-snap-align:start}
 .col h3{margin:0 0 4px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:2px}
 .col h3 span{color:var(--mute);font-weight:400}
 .list{font-size:13px;line-height:1.55}
@@ -113,7 +113,7 @@ main{max-width:1500px;margin:0 auto;padding:12px max(3vw,10px) 40px}
 
 <script>
 // stale-copy guard: if the browser served an old copy of this page, refresh the cached files once and reload
-const VER = '18';
+const VER = '19';
 (async () => {
   try {
     const v = (await (await fetch('version.txt', {cache: 'no-store'})).text()).trim();
@@ -124,7 +124,7 @@ const VER = '18';
   } catch (e) {}
 })();
 </script>
-<script src="logic.js?v=18"></script>
+<script src="logic.js?v=19"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -199,7 +199,7 @@ let D = null, PRE = null, ROWS = [], shown = [], rendered = 0;
 async function load() {
   $('count').textContent = `Loading ${T.drm}…`; $('rows').innerHTML = '';
   if (!DATA[T.drm]) {
-    const [res, pg] = await Promise.all([fetch('data/' + T.drm + '.txt'), fetch('data/' + T.drm + '.grp.txt?v=18').catch(() => null)]);
+    const [res, pg] = await Promise.all([fetch('data/' + T.drm + '.txt'), fetch('data/' + T.drm + '.grp.txt?v=19').catch(() => null)]);
     if (!res.ok) { $('count').textContent = 'Missing data for ' + T.drm; return; }
     const text = await res.text();
     $('count').textContent = `Preparing ${T.drm}…`; await new Promise(r => setTimeout(r, 20));
@@ -303,7 +303,7 @@ function refresh() {
   if (!D) return;
   renderShapeButtons();
   shown = ROWS.filter(r => baseOk(r) && shapeOk(r));
-  $('count').textContent = `${T.drm}: ${shown.length} of ${ROWS.length} cases (U/D pre-AUF and symmetries merged), sorted by shortest DR · v18`;
+  $('count').textContent = `${T.drm}: ${shown.length} of ${ROWS.length} cases (U/D pre-AUF and symmetries merged), sorted by shortest DR · v19`;
   $('rows').innerHTML = ''; rendered = 0; target = 0; run++; busy = false; renderMore();
   if (galFor) renderGallery();
 }
