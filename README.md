@@ -19,6 +19,10 @@ Every solution whose DR differs from the first solution's carries a note such as
 
 The trigger starts at the first quarter turn of R, L, F or B. Solutions that break EO (F/B quarter turns) are included and tagged `EO`.
 
+## Cases table (`table.html`)
+All cases of one RZP in one table: one row per U/D picture (U/D turns and symmetries merged), a drawing of the U and D faces in the style of the RZP sheets (white = bad sticker, bars = where a twisted corner's U/D sticker points), and one column per slice case with the grouped solutions. Rows are sorted by the shortest DR and oriented so that the best solution needs no pre-AUF.
+Filters: max length, trigger, max shown, hide variants, pairs, fake pairs, and face shapes: pick the shape of one face (which stickers are bad, up to turning and mirroring the face), then the shape of the other face from the ones that go with it; both galleries are sorted by the shortest DR.
+
 ## RZPs
 All of them: 0c2e … 8c8e, 36 in total. 2c8e, 6c0e and 7c0e are missing because none of their cases has a DR in 7 moves or less.
 

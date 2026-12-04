@@ -310,6 +310,96 @@
     return out;
   }
 
-  const api = { MV, MS, ID, mul, inv, apply, seqState, parse, invSeq, keyOf, stateOfKey, decode, trigOf, PRE, buildDrm, solsExact, solsFree, caseOk1, classOk2, optExact, optFree, inH, group, fmt, facelets, SYMS, symSeq, cosetKey, symKey, COMBS, sliceOptions, relSubset };
+  // ---------- table of all cases of one RZP (rows = U/D picture up to U/D turns and symmetries) ----------
+  const UPOS = [[['c', 2], ['e', 3], ['c', 3]], [['e', 2], ['x', 0], ['e', 0]], [['c', 1], ['e', 1], ['c', 0]]];
+  const DPOS = [[['c', 6], ['e', 7], ['c', 7]], [['e', 6], ['x', 0], ['e', 4]], [['c', 5], ['e', 5], ['c', 4]]];
+  const pictureOf = k => { const pos = COMBS[k % 495]; let m = 0; for (const p of pos) if (p < 8) m |= 1 << p; return Math.floor(k / 495) * 256 + m; };
+  // face mask of bad stickers (corner twisted or E-edge there), up to turning and mirroring the face
+  const CELLS = [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [1, 0]];
+  const D4 = [];
+  for (let r = 0; r < 4; r++) for (const m of [false, true]) D4.push(([y, x]) => { let a = y, b = x; for (let t = 0; t < r; t++) [a, b] = [b, 2 - a]; return m ? [a, 2 - b] : [a, b]; });
+  function faceGrid(st, G) {
+    return G.map(row => row.map(([t, i]) => t === 'x' ? 0 : t === 'e' ? (st.ep[i] >= 8 ? 1 : 0) : (st.co[i] ? 1 : 0)));
+  }
+  function canonMask(g) {
+    let best = 1e9;
+    for (const f of D4) { let m = 0; CELLS.forEach(([y, x], j) => { const [a, b] = f([y, x]); if (g[a][b]) m |= 1 << j; }); best = Math.min(best, m); }
+    return best;
+  }
+  const maskGrid = m => { const g = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; CELLS.forEach(([y, x], j) => { if (m >> j & 1) g[y][x] = 1; }); return g; };
+  function drawSpec(st) {
+    const f = facelets(st);
+    return [UPOS, DPOS].map(G => {
+      const grid = faceGrid(st, G), bars = [];
+      G.forEach((row, r) => row.forEach(([t, i], c) => {
+        if (t !== 'c' || !st.co[i]) return;
+        for (const fl of MODEL.CF[i]) if ('UD'.includes(f[fpos(fl)]) && !'UD'.includes(fl[0])) bars.push([r, c, fl[0]]);
+      }));
+      return { grid, bars };
+    });
+  }
+  function pairsOf(st) {
+    const f = facelets(st); let pairs = 0, fake = 0;
+    for (let p = 0; p < 8; p++) {
+      if (!st.co[p]) continue;
+      const udFace = MODEL.CF[p].find(fl => 'UD'.includes(f[fpos(fl)]))[0];
+      const faces = MODEL.CC[p];
+      for (let e = 0; e < 8; e++) {
+        const ef = MODEL.EC[e]; if (!ef.every(x => faces.includes(x)) || st.ep[e] < 8) continue;
+        const side = ef.find(x => !'UD'.includes(x));
+        if (udFace === side) fake++; else pairs++;
+      }
+    }
+    return { pairs, fake };
+  }
+  function buildTable(D) {
+    const picKey = new Map();
+    for (let i = 0; i < D.N; i++) { const p = pictureOf(D.keys[i]); if (!picKey.has(p)) picKey.set(p, i); }
+    const pics = [...picKey.keys()], pj = new Map(pics.map((p, j) => [p, j])), par = pics.map((_, j) => j);
+    const find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+    const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) par[Math.max(a, b)] = Math.min(a, b); };
+    pics.forEach((p, j) => {
+      const i = picKey.get(p);
+      for (const t of [1, 4]) uni(j, pj.get(pictureOf(D.keys[D.pre[t][i]])));
+      for (const sym of SYMS) { const q = pj.get(pictureOf(symKey(D.keys[i], sym))); if (q !== undefined) uni(j, q); }
+    });
+    const groups = new Map();
+    pics.forEach((p, j) => { const r = find(j); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(p); });
+    const rows = [];
+    for (const g of groups.values()) {
+      const makeCols = rep => {
+        const co = Math.floor(rep / 256), mask = rep % 256;
+        const ud = []; for (let p = 0; p < 8; p++) if (mask >> p & 1) ud.push(p);
+        const h = ud.length, labels = SLICE_LABELS[h] || [['Slice', [[8, 9, 10, 11].slice(0, h)], '']];
+        const cols = [];
+        for (const [label, sets, title] of labels) {
+          const good = [8, 9, 10, 11].filter(p => !sets[0].includes(p));
+          const m = ud.concat(good).reduce((a, p) => a | (1 << p), 0);
+          let e = -1; for (let t = 0; t < COMBS.length; t++) if (COMBS[t].reduce((a, p) => a | (1 << p), 0) === m) { e = t; break; }
+          const i = D.idx.get(co * 495 + e);
+          const col = { label, title, i, opt: optFree(D, i), canon: canon(D, i) };
+          const same = cols.find(c => c.canon === col.canon); if (same) col.same = same.label;
+          cols.push(col);
+        }
+        return cols;
+      };
+      let rep = Math.min(...g), cols = makeCols(rep);
+      // turn U/D so that the shortest solution of the best slice needs no pre-AUF (as in the sheets)
+      const bc = cols.reduce((a, c) => c.opt < a.opt ? c : a, cols[0]);
+      if (bc.opt <= 7 && !D.coreOf(bc.i).some(c => c.length === bc.opt)) {
+        let bj = -1;
+        for (let j = 1; j < PRE.length; j++) if (D.coreOf(D.pre[j][bc.i]).some(c => c.length === bc.opt) && (bj < 0 || PRE[j].length < PRE[bj].length)) bj = j;
+        if (bj > 0) { rep = pictureOf(D.keys[D.pre[bj][bc.i]]); cols = makeCols(rep); }
+      }
+      const st = stateOfKey(D.keys[cols[0].i]);
+      const gu = faceGrid(st, UPOS), gd = faceGrid(st, DPOS);
+      rows.push({ rep, cols, best: Math.min(...cols.map(c => c.opt)), spec: drawSpec(st), ...pairsOf(st), faces: [canonMask(gu), canonMask(gd)] });
+    }
+    rows.sort((a, b) => a.best - b.best || a.rep - b.rep);
+    rows.forEach((r, n) => { r.n = n + 1; });
+    return rows;
+  }
+
+  const api = { MV, MS, ID, mul, inv, apply, seqState, parse, invSeq, keyOf, stateOfKey, decode, trigOf, PRE, buildDrm, solsExact, solsFree, caseOk1, classOk2, optExact, optFree, inH, group, fmt, facelets, SYMS, symSeq, cosetKey, symKey, COMBS, sliceOptions, relSubset, buildTable, maskGrid, classOk2 };
   if (typeof module !== 'undefined') module.exports = api; else root.RZP = api;
 })(this);

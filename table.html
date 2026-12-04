@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RZP → DR cases</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the trainer's reference book: quiet, dense, scannable.
+   IDEA: a printed case sheet, one row per shape, slices as columns.
+   PICTURE: the U | D drawings in the sheet style, and the face-shape galleries.
+   COLOUR and TYPE: same mat and green accent as the trainer; Plex Sans, Plex Mono for moves.
+   LAYOUT: header, filter bar, then the rows; columns stack on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#141615);--card:light-dark(#fff,#1d201e);--ink:light-dark(#151816,#e9ece9);--mute:light-dark(#6a716c,#98a09a);--line:light-dark(#dfe3df,#2e332f);--acc:light-dark(#0f7a4a,#3fcf8e);--accink:light-dark(#fff,#08140e);--pic:light-dark(#111,#e9ece9);--picbg:light-dark(#fff,#1d201e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button,select,input{font:inherit;color:inherit}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:18px;margin:0;font-weight:600}
+.grow{flex:1}
+.icon{border:1px solid var(--line);background:none;border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;color:var(--ink)}
+select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;min-height:40px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--card)}
+.f{display:flex;align-items:center;gap:8px;font-size:14px}
+.f label{color:var(--mute)}
+.f input[type=range]{width:110px;-webkit-appearance:none;appearance:none;background:transparent;min-height:30px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--acc);border:3px solid var(--card)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--acc);border:3px solid var(--card)}
+.f output{width:1.2em;font-weight:600}
+.f select{min-height:34px;padding:2px 8px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.shapebtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:4px 10px;min-height:40px;cursor:pointer;font-size:14px}
+.shapebtn[aria-expanded=true]{border-color:var(--acc)}
+.shapebtn svg{width:26px;height:26px}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:13px;text-decoration:underline;padding:4px}
+</style>
+<header>
+  <h1>RZP → DR · cases</h1>
+  <a class="icon" href="index.html">Trainer</a>
+  <div class="grow"></div>
+  <select id="drm" aria-label="RZP"></select>
+  <button class="icon" id="themebtn" title="Light / dark">Dark</button>
+</header>
+<section class="filters" aria-label="Filters">
+  <div class="f"><label for="maxOpt">Max length</label><input type="range" id="maxOpt" min="1" max="7"><output id="maxOptV"></output></div>
+  <div class="f"><label for="minTrig">Trigger</label><input type="range" id="minTrig" min="1" max="7"><output id="minTrigV"></output><span>–</span><input type="range" id="maxTrig" min="1" max="7" aria-label="Max trigger"><output id="maxTrigV"></output></div>
+  <div class="f"><label for="maxDisp">Max shown</label><input type="range" id="maxDisp" min="1" max="7"><output id="maxDispV"></output></div>
+  <label class="f chk"><input type="checkbox" id="hideVar"> Hide variants</label>
+  <div class="f"><label for="pairs">Pairs</label><select id="pairs"></select></div>
+  <div class="f"><label for="fake">Fake pairs</label><select id="fake"></select></div>
+  <div class="f"><span style="color:var(--mute)">Faces</span>
+    <button class="shapebtn" id="sb1" aria-expanded="false"></button>
+    <button class="shapebtn" id="sb2" aria-expanded="false" hidden></button>
+    <button class="x" id="clearShapes" hidden>clear</button>
+  </div>
+</section>
+
+<style>
+.gallery{display:none;padding:12px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--bg)}
+.gallery.on{display:block}
+.gallery p{margin:0 0 8px;font-size:13px;color:var(--mute)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.sh{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 4px 4px;cursor:pointer;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute)}
+.sh svg{width:40px;height:40px}
+.sh[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.sh b{color:var(--ink)}
+</style>
+<section class="gallery" id="gallery" aria-live="polite"><p id="galhint"></p><div class="gal" id="gal"></div></section>
+
+<style>
+main{max-width:1500px;margin:0 auto;padding:12px max(3vw,10px) 40px}
+#count{font-size:14px;color:var(--mute);margin:4px 2px 10px}
+.case{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.pic{display:grid;gap:4px;align-content:start}
+.pic .num{font-weight:600}
+.pic .best{font-size:13px;color:var(--mute)}
+.pic .best b{color:var(--ink)}
+.pic svg{width:140px;height:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px 16px}
+.col h3{margin:0 0 4px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:2px}
+.col h3 span{color:var(--mute);font-weight:400}
+.list{font-size:13px;line-height:1.55}
+.s{display:flex;gap:6px;align-items:baseline}
+.s .a{flex:1;overflow-wrap:anywhere}
+.s .n{color:var(--mute);font-size:11px;white-space:nowrap}
+.s.main .a{font-weight:600}
+.s.var{padding-left:16px;color:var(--mute)}
+.pre{color:var(--mute);font-weight:400}
+.tag{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:0 3px;margin-left:4px;color:var(--mute);font-weight:400}
+.tag.qt{border-color:var(--acc);color:var(--acc)}
+.none{color:var(--mute);font-size:13px}
+#more{height:40px}
+@media (max-width:560px){.case{grid-template-columns:minmax(0,1fr)}.pic{grid-auto-flow:column;justify-content:start;align-items:center;gap:12px}}
+</style>
+<main>
+  <p id="count">Loading…</p>
+  <div id="rows"></div>
+  <div id="more"></div>
+</main>
+
+<script src="logic.js?v=15"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const COMMON = ['4c4e','3c2e','4c2e','4c6e','7c8e','8c8e','3c4e','3c6e','5c4e','5c6e','6c6e'];
+const ALL = [];
+for (const c of [0,2,3,4,5,6,7,8]) for (const e of [0,2,4,6,8]) { const n = c + 'c' + e + 'e'; if (n !== '0c0e' && !['2c8e','6c0e','7c0e'].includes(n)) ALL.push(n); }
+for (const [label, list] of [['Common (as in drm doc)', COMMON], ['Other', ALL.filter(n => !COMMON.includes(n))]]) {
+  const g = document.createElement('optgroup'); g.label = label;
+  for (const d of list) { const o = document.createElement('option'); o.value = o.textContent = d; g.appendChild(o); }
+  $('drm').appendChild(g);
+}
+let T = {drm: '3c4e', maxOpt: 7, minTrig: 1, maxTrig: 7, maxDisp: 6, hideVar: false, pairs: 'any', fake: 'any'};
+try { Object.assign(T, JSON.parse(localStorage.getItem('rzpdr_table') || '{}')); } catch (e) {}
+let shared = {}; try { shared = JSON.parse(localStorage.getItem('rzpdr') || '{}'); } catch (e) {}
+const save = () => { try { localStorage.setItem('rzpdr_table', JSON.stringify(T)); } catch (e) {} };
+let f1 = null, f2 = null, galFor = 0;
+
+// theme, shared with the trainer
+function applyTheme() { const t = shared.theme === 'dark' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; $('themebtn').textContent = t === 'dark' ? 'Light' : 'Dark'; }
+applyTheme();
+$('themebtn').addEventListener('click', () => {
+  try { shared = JSON.parse(localStorage.getItem('rzpdr') || '{}'); } catch (e) {}
+  shared.theme = shared.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('rzpdr', JSON.stringify(shared)); } catch (e) {}
+  applyTheme();
+});
+
+// ---- drawings ----
+const C = 13, G = 2, B = 4, N = 3 * C + 4 * G;
+function faceSvg(sp, ox, oy, bars) {
+  let s = `<rect x="${ox}" y="${oy}" width="${N}" height="${N}" fill="var(--pic)"/>`;
+  sp.grid.forEach((row, y) => row.forEach((v, x) => { if (v) s += `<rect x="${ox + G + x * (C + G)}" y="${oy + G + y * (C + G)}" width="${C}" height="${C}" fill="var(--picbg)"/>`; }));
+  if (bars) for (const [y, x, side] of sp.bars) {
+    const x0 = ox + G + x * (C + G), y0 = oy + G + y * (C + G);
+    const r = side === 'F' ? [x0, oy + N + 1, C, B] : side === 'B' ? [x0, oy - 1 - B, C, B] : side === 'L' ? [ox - 1 - B, y0, B, C] : [ox + N + 1, y0, B, C];
+    s += `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="var(--pic)"/>`;
+  }
+  return s;
+}
+const pairSvg = spec => `<svg viewBox="0 0 ${2 * N + 34} ${N + 14}" role="img" aria-label="U and D faces">${faceSvg(spec[0], 6, 7, true)}${faceSvg(spec[1], N + 28, 7, true)}</svg>`;
+const maskSvg = m => `<svg viewBox="0 0 ${N} ${N}" role="img" aria-label="face shape">${faceSvg({grid: RZP.maskGrid(m), bars: []}, 0, 0, false)}</svg>`;
+
+// ---- controls ----
+const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+for (const id of ['maxOpt', 'minTrig', 'maxTrig', 'maxDisp']) {
+  const el = $(id); el.value = T[id]; $(id + 'V').textContent = T[id]; fill(el);
+  el.addEventListener('input', () => {
+    T[id] = +el.value; $(id + 'V').textContent = el.value; fill(el);
+    if (id === 'minTrig' && T.minTrig > T.maxTrig) { T.maxTrig = T.minTrig; $('maxTrig').value = T.maxTrig; $('maxTrigV').textContent = T.maxTrig; fill($('maxTrig')); }
+    if (id === 'maxTrig' && T.maxTrig < T.minTrig) { T.minTrig = T.maxTrig; $('minTrig').value = T.minTrig; $('minTrigV').textContent = T.minTrig; fill($('minTrig')); }
+    save(); refresh(id === 'maxDisp');
+  });
+}
+for (const id of ['pairs', 'fake']) {
+  for (const v of ['any', 0, 1, 2, 3, 4, 5, 6, 7, 8]) { const o = document.createElement('option'); o.value = v; o.textContent = v === 'any' ? 'any' : v; $(id).appendChild(o); }
+  $(id).value = T[id];
+  $(id).addEventListener('change', () => { T[id] = $(id).value; save(); refresh(); });
+}
+$('hideVar').checked = T.hideVar;
+$('hideVar').addEventListener('change', () => { T.hideVar = $('hideVar').checked; save(); refresh(true); });
+$('drm').value = T.drm;
+$('drm').addEventListener('change', () => { T.drm = $('drm').value; f1 = f2 = null; save(); load(); });
+$('sb1').addEventListener('click', () => toggleGallery(1));
+$('sb2').addEventListener('click', () => toggleGallery(2));
+$('clearShapes').addEventListener('click', () => { f1 = f2 = null; closeGallery(); refresh(); });
+
+// ---- data ----
+const DATA = {};
+let D = null, ROWS = [], shown = [], rendered = 0;
+async function load() {
+  $('count').textContent = `Loading ${T.drm}…`; $('rows').innerHTML = '';
+  if (!DATA[T.drm]) {
+    const res = await fetch('data/' + T.drm + '.txt');
+    if (!res.ok) { $('count').textContent = 'Missing data for ' + T.drm; return; }
+    const text = await res.text();
+    $('count').textContent = `Preparing ${T.drm}…`; await new Promise(r => setTimeout(r, 20));
+    const d = RZP.buildDrm(T.drm, text);
+    DATA[T.drm] = {D: d, rows: RZP.buildTable(d)};
+  }
+  ({D, rows: ROWS} = DATA[T.drm]);
+  refresh();
+}
+const opts = () => ({maxOpt: T.maxOpt, minTrig: T.minTrig, maxTrig: T.maxTrig});
+function baseOk(r) {
+  if (T.pairs !== 'any' && r.pairs !== +T.pairs) return false;
+  if (T.fake !== 'any' && r.fake !== +T.fake) return false;
+  const o = opts();
+  return r.cols.some(c => RZP.classOk2(D, D.cls[c.i], o));
+}
+const other = (r, a) => r.faces[0] === a ? r.faces[1] : r.faces[1] === a ? r.faces[0] : null;
+function shapeOk(r) {
+  if (f1 === null) return true;
+  const o = other(r, f1); if (o === null) return false;
+  return f2 === null || o === f2;
+}
+
+// ---- face-shape filter ----
+function shapeList(which) {
+  const best = new Map();
+  for (const r of ROWS) {
+    if (!baseOk(r)) continue;
+    const cand = which === 1 ? r.faces : (other(r, f1) === null ? [] : [other(r, f1)]);
+    for (const m of new Set(cand)) best.set(m, Math.min(best.get(m) ?? 99, r.best));
+  }
+  return [...best].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+}
+function toggleGallery(which) {
+  if (galFor === which) return closeGallery();
+  galFor = which; renderGallery();
+}
+function closeGallery() { galFor = 0; $('gallery').classList.remove('on'); $('sb1').setAttribute('aria-expanded', false); $('sb2').setAttribute('aria-expanded', false); }
+function renderGallery() {
+  const list = shapeList(galFor), cur = galFor === 1 ? f1 : f2;
+  $('galhint').textContent = galFor === 1
+    ? 'Pick the shape of one face (U or D, any turn or mirror). Sorted by the shortest DR among its cases.'
+    : 'Pick the shape of the other face. Only shapes that go with the first one are listed.';
+  $('gal').innerHTML = list.map(([m, b]) => `<button class="sh" data-m="${m}" aria-pressed="${m === cur}">${maskSvg(m)}<span><b>${b > 7 ? '8+' : b}</b></span></button>`).join('') || '<p>No shapes match the other filters.</p>';
+  $('gal').querySelectorAll('.sh').forEach(b => b.addEventListener('click', () => {
+    const m = +b.dataset.m;
+    if (galFor === 1) { f1 = f1 === m ? null : m; f2 = null; }
+    else f2 = f2 === m ? null : m;
+    closeGallery(); refresh();
+  }));
+  $('gallery').classList.add('on');
+  $('sb1').setAttribute('aria-expanded', galFor === 1); $('sb2').setAttribute('aria-expanded', galFor === 2);
+}
+function renderShapeButtons() {
+  $('sb1').innerHTML = f1 === null ? 'Face 1: any' : `${maskSvg(f1)} Face 1`;
+  $('sb2').hidden = f1 === null;
+  $('sb2').innerHTML = f2 === null ? 'Face 2: any' : `${maskSvg(f2)} Face 2`;
+  $('clearShapes').hidden = f1 === null;
+}
+
+// ---- rows ----
+function cellHtml(c) {
+  if (c.same) return `<p class="none">same as ${esc(c.same)}</p>`;
+  if (c.opt > 7) return '<p class="none">no DR in 7 moves or less</p>';
+  const g = RZP.group(RZP.solsFree(D, c.i, T.maxDisp));
+  if (!g.length) return `<p class="none">shortest is ${c.opt}; raise “Max shown”</p>`;
+  let h = '';
+  const line = (s, cls) => `<div class="s ${cls}"><span class="a">${s.pre.length ? `<span class="pre">(${esc(RZP.fmt(s.pre))})</span> ` : ''}${esc(RZP.fmt(RZP.decode(s.core)))}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}${s.rel && s.rel !== '0c0' ? `<span class="tag qt" title="DR subset relative to the first solution: ${s.rel}">${s.rel.slice(-1)}q</span>` : ''}</span><span class="n">${s.len}</span></div>`;
+  for (const m of g.filter(s => s.main)) {
+    h += line(m, 'main');
+    if (!T.hideVar) for (const v of g) if (!v.main && v.of === m) h += line(v, 'var');
+  }
+  return h;
+}
+function rowHtml(r) {
+  return `<article class="case"><div class="pic"><span class="num">#${r.n}</span>${pairSvg(r.spec)}<span class="best">best <b>${r.best > 7 ? '8+' : r.best}</b> · pairs ${r.pairs} · fake ${r.fake}</span></div>
+  <div class="cols">${r.cols.map(c => `<section class="col"><h3 title="${esc(c.title || '')}">${esc(c.label)} <span>${c.opt > 7 ? '8+' : c.opt}</span></h3><div class="list mono">${cellHtml(c)}</div></section>`).join('')}</div></article>`;
+}
+function renderMore() {
+  const next = shown.slice(rendered, rendered + 15);
+  $('rows').insertAdjacentHTML('beforeend', next.map(rowHtml).join(''));
+  rendered += next.length;
+}
+function refresh() {
+  if (!D) return;
+  renderShapeButtons();
+  shown = ROWS.filter(r => baseOk(r) && shapeOk(r));
+  $('count').textContent = `${T.drm}: ${shown.length} of ${ROWS.length} cases (U/D pre-AUF and symmetries merged), sorted by shortest DR`;
+  $('rows').innerHTML = ''; rendered = 0; renderMore();
+  if (galFor) renderGallery();
+}
+const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && rendered < shown.length) renderMore(); }, {rootMargin: '600px'});
+io.observe($('more'));
+load().catch(e => { $('count').textContent = 'Error: ' + e.message; });
+}
+</script>
+</body>
+</html>
