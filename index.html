@@ -34,7 +34,12 @@ header h1{font-size:18px;margin:0;font-weight:600;letter-spacing:0}
 #settings.open{display:grid;gap:12px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .row{display:flex;align-items:center;gap:10px}
 .row label{width:9.5em;font-size:14px;color:var(--mute)}
-.row input[type=range]{flex:1;accent-color:var(--acc);min-height:32px}
+.row input[type=range]{flex:1;min-height:32px;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--acc);border:3px solid var(--card)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid var(--card)}
+input[type=range]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row output{width:1.5em;text-align:right;font-weight:600}
 select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;min-height:40px;flex:1}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px}
@@ -99,8 +104,8 @@ main{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
 <style>
 #sol{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;display:none}
 #sol.on{display:block}
-.solhead{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
-.solhead .row{flex:1 1 220px}
+.solhead{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;margin-bottom:10px}
+.solhead .row{flex:1 1 100%;max-width:520px}
 .solhead .chk{flex:none;white-space:nowrap}
 .meta{font-size:14px;color:var(--mute)}
 .list{display:grid;gap:2px;font-size:16px}
@@ -193,13 +198,15 @@ for (const [label, list] of [['Common (as in drm doc)', COMMON], ['Other', ALL.f
   $('drm').appendChild(g);
 }
 $('drm').value = S.drm;
+const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
 function bindRange(id) {
   const el = $(id), out = $(id + 'V');
-  el.value = S[id]; out.textContent = S[id];
+  el.value = S[id]; out.textContent = S[id]; fill(el);
+  el.addEventListener('input', () => fill(el));
   el.addEventListener('input', () => {
     S[id] = +el.value; out.textContent = el.value;
-    if (id === 'minTrig' && S.minTrig > S.maxTrig) { S.maxTrig = S.minTrig; $('maxTrig').value = S.maxTrig; $('maxTrigV').textContent = S.maxTrig; }
-    if (id === 'maxTrig' && S.maxTrig < S.minTrig) { S.minTrig = S.maxTrig; $('minTrig').value = S.minTrig; $('minTrigV').textContent = S.minTrig; }
+    if (id === 'minTrig' && S.minTrig > S.maxTrig) { S.maxTrig = S.minTrig; $('maxTrig').value = S.maxTrig; $('maxTrigV').textContent = S.maxTrig; fill($('maxTrig')); }
+    if (id === 'maxTrig' && S.maxTrig < S.minTrig) { S.minTrig = S.maxTrig; $('minTrig').value = S.minTrig; $('minTrigV').textContent = S.minTrig; fill($('minTrig')); }
     save();
     if (id === 'maxDisp') renderSols(); else pool = null;
   });
