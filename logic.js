@@ -200,21 +200,42 @@
   // Key of the coset Y·H (H = <U2,D2,R2,L2,F2,B2>): two sequences end in the same coset exactly when they
   // differ only by half turns at the end. Computed on Y^-1, where H acts by relabelling pieces.
   const C96L = [...C96].map(k => k.split(',').map(Number));
-  function cosetKey(Y) {
-    const Z = inv(Y);
-    let best = null;
-    for (const g of C96L) {
-      let t = ''; for (let i = 0; i < 8; i++) t += g[Z.cp[i]];
-      if (best === null || t < best) best = t;
+  // canonical corner part: min permutation index over the 96 relabellings, from a table built once
+  let CANON_CP = null;
+  function canonCp(cp) {
+    if (!CANON_CP) {
+      const F = [5040, 720, 120, 24, 6, 2, 1, 1], pidx = q => { let r = 0; for (let i = 0; i < 8; i++) { let c = 0; for (let j = i + 1; j < 8; j++) if (q[j] < q[i]) c++; r += c * F[i]; } return r; };
+      CANON_CP = new Int32Array(40320).fill(-1);
+      const p = [0, 1, 2, 3, 4, 5, 6, 7];
+      const perms = [];
+      (function gen(k) { if (k === 8) { perms.push(p.slice()); return; } for (let i = k; i < 8; i++) { [p[k], p[i]] = [p[i], p[k]]; gen(k + 1); [p[k], p[i]] = [p[i], p[k]]; } })(0);
+      for (const q of perms) {
+        const qi = pidx(q); if (CANON_CP[qi] >= 0) continue;
+        const orb = C96L.map(g => pidx(q.map(x => g[x]))), m = Math.min(...orb);
+        for (const o of orb) CANON_CP[o] = m;
+      }
     }
-    // edges: slice of each piece, plus parity of the relabelling that sorts each slice
-    const cls = [], seenIn = [[], [], []]; const lab = new Array(12);
-    for (let i = 0; i < 12; i++) { const sl = SLICE[Z.ep[i]]; cls.push(sl); lab[i] = seenIn[sl].length; seenIn[sl].push(Z.ep[i]); }
-    // parity of the map piece -> rank within its slice in position order
-    let par = 0;
-    for (const arr of seenIn) for (let a = 0; a < arr.length; a++) for (let b = a + 1; b < arr.length; b++) if (arr[a] > arr[b]) par ^= 1;
-    return Z.co.join('') + '|' + Z.eo.join('') + '|' + best + '|' + cls.join('') + par;
+    let r = 0; for (let i = 0; i < 8; i++) { let c = 0; for (let j = i + 1; j < 8; j++) if (cp[j] < cp[i]) c++; r += c * FACT8_[i]; }
+    return CANON_CP[r];
   }
+  const FACT8_ = [5040, 720, 120, 24, 6, 2, 1, 1];
+  const ZCP = new Int8Array(8), ZEP = new Int8Array(12), RANK = new Int8Array(12), CNT = new Int8Array(3);
+  function cosetKey(Y) {
+    // Z = Y^-1, built in scratch arrays
+    for (let i = 0; i < 8; i++) ZCP[Y.cp[i]] = i;
+    for (let i = 0; i < 12; i++) ZEP[Y.ep[i]] = i;
+    let co = 0; for (let i = 0; i < 7; i++) co = co * 3 + (3 - Y.co[ZCP[i]]) % 3;
+    let eo = 0; for (let i = 0; i < 11; i++) eo = eo * 2 + Y.eo[ZEP[i]];
+    const best = canonCp(ZCP);
+    // edges: slice of each piece, plus parity of the relabelling that sorts each slice
+    let cls = 0, par = 0; CNT[0] = CNT[1] = CNT[2] = 0;
+    for (let i = 0; i < 12; i++) {
+      const e = ZEP[i], sl = SLICE[e]; cls = cls * 3 + sl;
+      for (let j = 0; j < i; j++) if (SLICE[ZEP[j]] === sl && ZEP[j] > e) par ^= 1;
+    }
+    return (best * 2187 + co) + ':' + (eo * 1062882 + cls * 2 + par);
+  }
+
   // first-move tweaks: half turns on one axis put in front (L' U ... ~ L R2 U ...)
   const TWEAK = [[], ['R2'], ['L2'], ['R2', 'L2'], ['F2'], ['B2'], ['F2', 'B2']].map(seqState);
 
@@ -227,6 +248,19 @@
   }
   // Group the solutions of one case. B is a variant of an earlier main A when B = t·q·σ(A)·h for
   // a front tweak t, a U/D turn q, a symmetry σ (U<->D, R<->L, F<->B, mirror) and half turns h at the end.
+  // all coset keys reachable from one core by symmetry, U/D turn and front tweak; depends only on the core, so cached
+  const EXPAND = new Map();
+  function expandKeys(core) {
+    let r = EXPAND.get(core);
+    if (r) return r;
+    const set = new Set();
+    for (const sym of SYMS) {
+      const ss = seqState(symSeq(sym, decode(core))); // the pre-AUF is covered by q
+      for (const t of TWEAK) { const ts = mul(t, ss); for (const q of QS) { set.add(cosetKey(mul(q, ts))); set.add(cosetKey(mul(t, mul(q, ss)))); } }
+    }
+    r = [...set]; EXPAND.set(core, r);
+    return r;
+  }
   function group(list) {
     const items = list.map(s => ({ ...s, moves: s.pre.concat(decode(s.core)) }));
     items.forEach(s => { s.k = sortKey(s); s.txt = fmt(s.moves); });
@@ -243,12 +277,26 @@
       s.main = true;
       for (const k of splitKeys(s.moves)) if (!owner.has(k)) owner.set(k, s);
       if (!first) first = s; else s.rel = relSubset(first.moves, s.moves);
-      for (const sym of SYMS) {
-        const ss = seqState(symSeq(sym, decode(s.core))); // the pre-AUF is covered by q
-        for (const t of TWEAK) { const ts = mul(t, ss); for (const q of QS) { for (const st of [mul(q, ts), mul(t, mul(q, ss))]) { const k = cosetKey(st); if (!owner.has(k)) owner.set(k, s); } } }
-      }
+      for (const k of expandKeys(s.core)) if (!owner.has(k)) owner.set(k, s);
     }
     return items;
+  }
+
+  // same result as group(solsFree(D, i, maxLen)), rebuilt from a grouping precomputed at length 7.
+  // Items are sorted by length first, so the shorter part of the length-7 grouping is the grouping itself.
+  function groupPre(D, i, maxLen, line) {
+    const list = solsFree(D, i, 7), out = [], at = [];
+    let first = null;
+    for (const code of line.split(',')) {
+      const d = code.indexOf('.'), s = { ...list[parseInt(d < 0 ? code : code.slice(0, d), 36)] };
+      at.push(s);
+      if (s.len > maxLen) break;
+      s.moves = s.pre.concat(decode(s.core)); s.txt = fmt(s.moves);
+      if (d < 0) { s.main = true; if (!first) first = s; else s.rel = relSubset(first.moves, s.moves); }
+      else { s.main = false; s.of = at[parseInt(code.slice(d + 1), 36)]; s.of.nvar = (s.of.nvar || 0) + 1; s.rel = relSubset(first.moves, s.moves); }
+      out.push(s);
+    }
+    return out;
   }
 
   // Display: in a pair of opposite-face moves, the quarter turn goes first (L' R2, not R2 L')
@@ -400,6 +448,6 @@
     return rows;
   }
 
-  const api = { MV, MS, ID, mul, inv, apply, seqState, parse, invSeq, keyOf, stateOfKey, decode, trigOf, PRE, buildDrm, solsExact, solsFree, caseOk1, classOk2, optExact, optFree, inH, group, fmt, facelets, SYMS, symSeq, cosetKey, symKey, COMBS, sliceOptions, relSubset, buildTable, maskGrid, classOk2 };
+  const api = { MV, MS, ID, mul, inv, apply, seqState, parse, invSeq, keyOf, stateOfKey, decode, trigOf, PRE, buildDrm, solsExact, solsFree, caseOk1, classOk2, optExact, optFree, inH, group, fmt, facelets, SYMS, symSeq, cosetKey, symKey, COMBS, sliceOptions, relSubset, buildTable, groupPre, maskGrid, classOk2 };
   if (typeof module !== 'undefined') module.exports = api; else root.RZP = api;
 })(this);

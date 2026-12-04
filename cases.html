@@ -47,7 +47,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 </style>
 <header>
   <h1>RZP → DR · cases</h1>
-  <a class="icon" href="index.html">Trainer</a>
+  <a class="icon" href="index.html?v=18">Trainer</a>
   <div class="grow"></div>
   <select id="drm" aria-label="RZP"></select>
   <button class="icon" id="themebtn" title="Light / dark">Dark</button>
@@ -87,8 +87,9 @@ main{max-width:1500px;margin:0 auto;padding:12px max(3vw,10px) 40px}
 .pic .best{font-size:13px;color:var(--mute)}
 .pic .best b{color:var(--ink)}
 .pic svg{width:140px;height:auto}
-.cols{display:flex;flex-wrap:nowrap;gap:10px 28px;align-items:start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:4px}
-.col{flex:0 0 auto;min-width:140px;scroll-snap-align:start}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 22px;align-items:start}
+@media (max-width:1320px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}}
 .col h3{margin:0 0 4px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:2px}
 .col h3 span{color:var(--mute);font-weight:400}
 .list{font-size:13px;line-height:1.55}
@@ -110,7 +111,20 @@ main{max-width:1500px;margin:0 auto;padding:12px max(3vw,10px) 40px}
   <div id="more"></div>
 </main>
 
-<script src="logic.js?v=15"></script>
+<script>
+// stale-copy guard: if the browser served an old copy of this page, refresh the cached files once and reload
+const VER = '18';
+(async () => {
+  try {
+    const v = (await (await fetch('version.txt', {cache: 'no-store'})).text()).trim();
+    if (!v || v === VER || sessionStorage.getItem('rzp_rl_' + v)) return;
+    sessionStorage.setItem('rzp_rl_' + v, '1');
+    await Promise.all([location.href, 'index.html', 'cases.html', 'cases.html?v=' + v, 'logic.js?v=' + v].map(u => fetch(u, {cache: 'reload'}).catch(() => {})));
+    location.reload();
+  } catch (e) {}
+})();
+</script>
+<script src="logic.js?v=18"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -158,11 +172,12 @@ const maskSvg = m => `<svg viewBox="0 0 ${N} ${N}" role="img" aria-label="face s
 const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
 for (const id of ['maxOpt', 'minTrig', 'maxTrig', 'maxDisp']) {
   const el = $(id); el.value = T[id]; $(id + 'V').textContent = T[id]; fill(el);
+  el.addEventListener('change', () => { clearTimeout(tmr); refresh(); });
   el.addEventListener('input', () => {
     T[id] = +el.value; $(id + 'V').textContent = el.value; fill(el);
     if (id === 'minTrig' && T.minTrig > T.maxTrig) { T.maxTrig = T.minTrig; $('maxTrig').value = T.maxTrig; $('maxTrigV').textContent = T.maxTrig; fill($('maxTrig')); }
     if (id === 'maxTrig' && T.maxTrig < T.minTrig) { T.minTrig = T.maxTrig; $('minTrig').value = T.minTrig; $('minTrigV').textContent = T.minTrig; fill($('minTrig')); }
-    save(); refresh(id === 'maxDisp');
+    save(); later();
   });
 }
 for (const id of ['pairs', 'fake']) {
@@ -180,18 +195,21 @@ $('clearShapes').addEventListener('click', () => { f1 = f2 = null; closeGallery(
 
 // ---- data ----
 const DATA = {};
-let D = null, ROWS = [], shown = [], rendered = 0;
+let D = null, PRE = null, ROWS = [], shown = [], rendered = 0;
 async function load() {
   $('count').textContent = `Loading ${T.drm}…`; $('rows').innerHTML = '';
   if (!DATA[T.drm]) {
-    const res = await fetch('data/' + T.drm + '.txt');
+    const [res, pg] = await Promise.all([fetch('data/' + T.drm + '.txt'), fetch('data/' + T.drm + '.grp.txt?v=18').catch(() => null)]);
     if (!res.ok) { $('count').textContent = 'Missing data for ' + T.drm; return; }
     const text = await res.text();
     $('count').textContent = `Preparing ${T.drm}…`; await new Promise(r => setTimeout(r, 20));
     const d = RZP.buildDrm(T.drm, text);
-    DATA[T.drm] = {D: d, rows: RZP.buildTable(d)};
+    // precomputed grouping of every cell (one line per case: index, then the solutions in group order)
+    const pre = new Map();
+    if (pg && pg.ok) for (const l of (await pg.text()).split('\n')) { const k = l.indexOf(':'); if (k > 0) pre.set(parseInt(l.slice(0, k), 36), l.slice(k + 1)); }
+    DATA[T.drm] = {D: d, rows: RZP.buildTable(d), pre};
   }
-  ({D, rows: ROWS} = DATA[T.drm]);
+  ({D, rows: ROWS, pre: PRE} = DATA[T.drm]);
   refresh();
 }
 const opts = () => ({maxOpt: T.maxOpt, minTrig: T.minTrig, maxTrig: T.maxTrig});
@@ -249,7 +267,8 @@ function renderShapeButtons() {
 function cellHtml(c) {
   if (c.same) return `<p class="none">same as ${esc(c.same)}</p>`;
   if (c.opt > 7) return '<p class="none">shortest 8+</p>';
-  const g = RZP.group(RZP.solsFree(D, c.i, T.maxDisp));
+  const ck = T.drm + '|' + c.i + '|' + T.maxDisp;
+  let g = GC.get(ck); if (!g) { const line = PRE && PRE.get(c.i); g = line ? RZP.groupPre(D, c.i, T.maxDisp, line) : RZP.group(RZP.solsFree(D, c.i, T.maxDisp)); GC.set(ck, g); }
   if (!g.length) return `<p class="none">shortest ${c.opt}</p>`;
   let h = '';
   const line = (s, cls) => `<div class="s ${cls}"><span class="a">${s.pre.length ? `<span class="pre">(${esc(RZP.fmt(s.pre))})</span> ` : ''}${esc(RZP.fmt(RZP.decode(s.core)))}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}${s.rel && s.rel !== '0c0' ? `<span class="tag qt" title="DR subset relative to the first solution: ${s.rel}">${s.rel.slice(-1)}q</span>` : ''}</span><span class="n">${s.len}</span></div>`;
@@ -263,17 +282,29 @@ function rowHtml(r) {
   return `<article class="case"><div class="pic"><span class="num">#${r.n}</span>${pairSvg(r.spec)}<span class="best">best <b>${r.best > 7 ? '8+' : r.best}</b> · pairs ${r.pairs} · fake ${r.fake}</span></div>
   <div class="cols">${r.cols.map(c => `<section class="col"><h3 title="${esc(c.title || '')}">${esc(c.label)} <span>${c.opt > 7 ? '8+' : c.opt}</span></h3><div class="list mono">${cellHtml(c)}</div></section>`).join('')}</div></article>`;
 }
+// rows are drawn one at a time between frames, so the page stays responsive; a new refresh cancels the old run
+let run = 0, target = 0, busy = false;
 function renderMore() {
-  const next = shown.slice(rendered, rendered + 15);
-  $('rows').insertAdjacentHTML('beforeend', next.map(rowHtml).join(''));
-  rendered += next.length;
+  target = Math.min(shown.length, Math.max(target, rendered + 15));
+  if (busy) return;
+  busy = true; const my = run;
+  const step = () => {
+    if (my !== run) return;
+    const t0 = performance.now();
+    while (rendered < target && performance.now() - t0 < 30) { $('rows').insertAdjacentHTML('beforeend', rowHtml(shown[rendered])); rendered++; }
+    if (rendered < target) setTimeout(step, 0); else busy = false;
+  };
+  step();
 }
+let tmr = 0;
+const later = () => { clearTimeout(tmr); tmr = setTimeout(refresh, 250); };
+const GC = new Map();
 function refresh() {
   if (!D) return;
   renderShapeButtons();
   shown = ROWS.filter(r => baseOk(r) && shapeOk(r));
-  $('count').textContent = `${T.drm}: ${shown.length} of ${ROWS.length} cases (U/D pre-AUF and symmetries merged), sorted by shortest DR`;
-  $('rows').innerHTML = ''; rendered = 0; renderMore();
+  $('count').textContent = `${T.drm}: ${shown.length} of ${ROWS.length} cases (U/D pre-AUF and symmetries merged), sorted by shortest DR · v18`;
+  $('rows').innerHTML = ''; rendered = 0; target = 0; run++; busy = false; renderMore();
   if (galFor) renderGallery();
 }
 const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && rendered < shown.length) renderMore(); }, {rootMargin: '600px'});
