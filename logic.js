@@ -218,6 +218,13 @@
   // first-move tweaks: half turns on one axis put in front (L' U ... ~ L R2 U ...)
   const TWEAK = [[], ['R2'], ['L2'], ['R2', 'L2'], ['F2'], ['B2'], ['F2', 'B2']].map(seqState);
 
+  // Slice switch in the middle: P S ~ P (U2 D2) y2(S), e.g. R L2 U2 L U R ~ R L2 D2 R U L
+  const Y2 = SYMS.find(x => !x.mir && x.map.U === 'U' && x.map.R === 'L');
+  function splitKeys(ms) {
+    const out = [];
+    for (let i = 1; i < ms.length; i++) out.push(cosetKey(seqState(ms.slice(0, i).concat(['U2', 'D2'], symSeq(Y2, ms.slice(i))))));
+    return out;
+  }
   // Group the solutions of one case. B is a variant of an earlier main A when B = t·q·σ(A)·h for
   // a front tweak t, a U/D turn q, a symmetry σ (U<->D, R<->L, F<->B, mirror) and half turns h at the end.
   function group(list) {
@@ -228,8 +235,13 @@
     for (const s of items) {
       const key = cosetKey(seqState(s.moves));
       const host = owner.get(key);
-      if (host) { s.main = false; s.of = host; host.nvar = (host.nvar || 0) + 1; s.rel = relSubset(first.moves, s.moves); continue; }
+      if (host) {
+        s.main = false; s.of = host; host.nvar = (host.nvar || 0) + 1; s.rel = relSubset(first.moves, s.moves);
+        for (const k of splitKeys(s.moves)) if (!owner.has(k)) owner.set(k, host);
+        continue;
+      }
       s.main = true;
+      for (const k of splitKeys(s.moves)) if (!owner.has(k)) owner.set(k, s);
       if (!first) first = s; else s.rel = relSubset(first.moves, s.moves);
       for (const sym of SYMS) {
         const ss = seqState(symSeq(sym, decode(s.core))); // the pre-AUF is covered by q
