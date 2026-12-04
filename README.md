@@ -14,7 +14,7 @@ q = U/D turns, σ = a symmetry (U↔D, R↔L, F↔B, mirror), h = half turns at 
 
 **Slice switcher**: under the cube you can switch to the same U/D-layer picture with the other slice cases (4e: Side, Front, Diag 1 = holes FL+BR, Diag 2 = holes FR+BL; 2e/6e: Diag 1 = FL or BR, Diag 2 = FR or BL). Slice cases that are the same up to symmetry are merged into one button.
 
-Every main solution after the first one carries a note such as `4q`: the DR subset of the state that takes the end of the first solution to the end of this one (hover shows the full subset, e.g. `2c4`), as the [Nq] note in the RZP sheets.
+Every solution whose DR differs from the first solution's carries a note such as `4q`: the DR subset of the state that takes the end of the first solution to the end of this one (variants can differ too, e.g. a front B2 tweak) (hover shows the full subset, e.g. `2c4`), as the [Nq] note in the RZP sheets.
 
 The trigger starts at the first quarter turn of R, L, F or B. Solutions that break EO (F/B quarter turns) are included and tagged `EO`.
 

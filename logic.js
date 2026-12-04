@@ -228,7 +228,7 @@
     for (const s of items) {
       const key = cosetKey(seqState(s.moves));
       const host = owner.get(key);
-      if (host) { s.main = false; s.of = host; host.nvar = (host.nvar || 0) + 1; continue; }
+      if (host) { s.main = false; s.of = host; host.nvar = (host.nvar || 0) + 1; s.rel = relSubset(first.moves, s.moves); continue; }
       s.main = true;
       if (!first) first = s; else s.rel = relSubset(first.moves, s.moves);
       for (const sym of SYMS) {

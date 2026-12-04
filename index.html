@@ -150,7 +150,7 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
 </main>
 <footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT).</footer>
 
-<script src="logic.js?v=12"></script>
+<script src="logic.js?v=13"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -372,7 +372,7 @@ function renderSols() {
   meta = `${exact ? 'optimal' : 'optimal (after pre-AUF)'}: ${opt <= 7 ? opt : '8+'} · main: ${mains.length} · all ≤${L}: ${g.length}`;
   const alg = s => exact ? esc(RZP.fmt(s.pre.concat(RZP.decode(s.core))))
     : (s.pre.length ? `<span class="pre">(${esc(RZP.fmt(s.pre))})</span> ` : '') + esc(RZP.fmt(RZP.decode(s.core)));
-  const line = (s, cls) => `<div class="s ${cls}"><span class="a">${alg(s)}${eoTag(s.core)}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}${s.main && s.rel ? `<span class="tag qt" title="DR subset relative to the first solution: ${s.rel}">${s.rel.slice(-1)}q</span>` : ''}</span><span class="n">t${s.trig}</span></div>`;
+  const line = (s, cls) => `<div class="s ${cls}"><span class="a">${alg(s)}${eoTag(s.core)}${s.main && s.nvar ? `<span class="tag">+${s.nvar}</span>` : ''}${s.rel && s.rel !== '0c0' ? `<span class="tag qt" title="DR subset relative to the first solution: ${s.rel}">${s.rel.slice(-1)}q</span>` : ''}</span><span class="n">t${s.trig}</span></div>`;
   let last = 0;
   for (const m of mains) {
     if (m.len !== last) { html += `<div class="lenhdr">${m.len} moves</div>`; last = m.len; }
