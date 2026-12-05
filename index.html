@@ -149,11 +149,11 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
     <div class="list mono" id="list"></div>
   </section>
 </main>
-<footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT). · v19</footer>
+<footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT). · v20</footer>
 
 <script>
 // stale-copy guard: if the browser served an old copy of this page, refresh the cached files once and reload
-const VER = '19';
+const VER = '20';
 (async () => {
   try {
     const v = (await (await fetch('version.txt', {cache: 'no-store'})).text()).trim();
@@ -164,14 +164,17 @@ const VER = '19';
   } catch (e) {}
 })();
 </script>
-<script src="logic.js?v=19"></script>
+<script src="logic.js?v=20"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const COMMON = ['4c4e','3c2e','4c2e','4c6e','7c8e','8c8e','3c4e','3c6e','5c4e','5c6e','6c6e'];
 const ALL = [];
 for (const c of [0,2,3,4,5,6,7,8]) for (const e of [0,2,4,6,8]) { const n = c + 'c' + e + 'e'; if (n !== '0c0e' && !['2c8e','6c0e','7c0e'].includes(n)) ALL.push(n); }
-const DRMS = COMMON.concat(ALL.filter(n => !COMMON.includes(n)));
+// 6c and 8c split by corner twists: 3+3 / 6+0 and 4+4 / 7+1
+const SPLIT = n => (n[0] === '6' ? [n + '_33', n + '_60'] : n[0] === '8' ? [n + '_44', n + '_71'] : [n]).filter(x => !['8c0e_71', '8c2e_71'].includes(x));
+const DRM_LABEL = n => n.replace(/_(\d)(\d)$/, ' $1+$2');
+const DRMS = COMMON.concat(ALL.filter(n => !COMMON.includes(n))).flatMap(SPLIT);
 const COL = {U:'#ffffff',D:'#ffd500',F:'#009e60',B:'#0051ba',R:'#c41e3a',L:'#ff5800'};
 let S = {drm:'4c4e', mode:1, maxOpt:5, minTrig:1, maxTrig:6, maxDisp:6, hideVar:false};
 try { Object.assign(S, JSON.parse(localStorage.getItem('rzpdr') || '{}')); } catch (e) {}
@@ -208,9 +211,10 @@ $('scene').addEventListener('pointerup', endDrag); $('scene').addEventListener('
 // ---- settings UI ----
 for (const [label, list] of [['Common (as in drm doc)', COMMON], ['Other', ALL.filter(n => !COMMON.includes(n))]]) {
   const g = document.createElement('optgroup'); g.label = label;
-  for (const d of list) { const o = document.createElement('option'); o.value = o.textContent = d; g.appendChild(o); }
+  for (const d of list.flatMap(SPLIT)) { const o = document.createElement('option'); o.value = d; o.textContent = DRM_LABEL(d); g.appendChild(o); }
   $('drm').appendChild(g);
 }
+if (![...$('drm').options].some(o => o.value === S.drm)) S.drm = SPLIT(S.drm.split('_')[0])[0];
 $('drm').value = S.drm;
 const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
 function bindRange(id) {
@@ -246,7 +250,7 @@ setMode(S.mode);
 function switchMode(m) {
   if (S.mode === m) return;
   setMode(m);
-  if (cur) { cur.mode = m; saveCur(); renderSols(); status(`${cur.drm} · ${m === 1 ? 'exact state' : 'U/D independent'}`); }
+  if (cur) { cur.mode = m; saveCur(); renderSols(); status(`${DRM_LABEL(cur.drm)} · ${m === 1 ? 'exact state' : 'U/D independent'}`); }
 }
 $('m1').addEventListener('click', () => switchMode(1));
 $('m2').addEventListener('click', () => switchMode(2));
@@ -256,13 +260,13 @@ $('drm').addEventListener('change', () => { S.drm = $('drm').value; save(); pool
 const DATA = {};
 async function loadDrm(name) {
   if (DATA[name]) return DATA[name];
-  status(`Loading ${name}…`);
-  const res = await fetch('data/' + name + '.txt');
+  status(`Loading ${DRM_LABEL(name)}…`);
+  const res = await fetch('data/' + name.split('_')[0] + '.txt');
   if (!res.ok) throw new Error('missing file ' + name);
   const reader = res.body.getReader(); const chunks = []; let got = 0;
-  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; status(`Loading ${name}: ${(got / 1e6).toFixed(1)} MB`); }
+  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; status(`Loading ${DRM_LABEL(name)}: ${(got / 1e6).toFixed(1)} MB`); }
   const text = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
-  status(`Preparing ${name}…`); await new Promise(r => setTimeout(r, 20));
+  status(`Preparing ${DRM_LABEL(name)}…`); await new Promise(r => setTimeout(r, 20));
   DATA[name] = RZP.buildDrm(name, text);
   return DATA[name];
 }
@@ -314,7 +318,7 @@ async function present(DD, drm, mode, i, note) {
   cur = {drm, mode, i, alg, D: DD}; revealed = false;
   show(alg, RZP.facelets(st));
   $('scr').textContent = alg;
-  status((fallback ? 'Fallback scramble (it gives the solution away). ' : '') + `${drm} · ${mode === 1 ? 'exact state' : 'U/D independent'}${note || ''}${queue.length ? ` · queued: ${queue.length}` : ''}`);
+  status((fallback ? 'Fallback scramble (it gives the solution away). ' : '') + `${DRM_LABEL(drm)} · ${mode === 1 ? 'exact state' : 'U/D independent'}${note || ''}${queue.length ? ` · queued: ${queue.length}` : ''}`);
   hideSols(); renderSlices(); updateButtons(); saveCur();
 }
 function renderSlices() {
@@ -407,7 +411,7 @@ async function restore() {
       cur = {drm: saved.drm, mode: S.mode, i, alg: saved.alg, D}; revealed = !!saved.revealed;
       show(saved.alg, RZP.facelets(RZP.apply(RZP.ID, RZP.parse(saved.alg))));
       $('scr').textContent = saved.alg;
-      status(`${saved.drm} · ${S.mode === 1 ? 'exact state' : 'U/D independent'} · restored case`);
+      status(`${DRM_LABEL(saved.drm)} · ${S.mode === 1 ? 'exact state' : 'U/D independent'} · restored case`);
       if (revealed) renderSols();
       renderSlices(); updateButtons();
     }

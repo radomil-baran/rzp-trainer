@@ -62,8 +62,10 @@
   for (const u of ['U', "U'", 'U2']) for (const d of ['D', "D'", 'D2']) PRE.push([u, d]);
 
   // ---------- one DRM: keys, U/D transitions, classes ----------
+  // name: XcYe, or XcYe_ab for 6c and 8c split by corner twists: a corners one way, b the other (a >= b), e.g. 6c6e_33, 8c8e_71
   function buildDrm(name, text) {
-    const nc = +name[0], ke = (+name.split('c')[1].replace('e', '')) / 2;
+    const [base, sub] = name.split('_');
+    const nc = +base[0], ke = (+base.split('c')[1].replace('e', '')) / 2;
     const cores = new Map();
     for (const line of text.split('\n')) {
       if (!line) continue;
@@ -71,10 +73,12 @@
     }
     const keys = [];
     for (let co = 0; co < 2187; co++) {
-      let v = co, cnt = 0, s = 0;
-      for (let i = 0; i < 7; i++) { const x = v % 3; v = (v / 3) | 0; if (x) cnt++; s += x; }
+      let v = co, cnt = 0, s = 0, one = 0;
+      for (let i = 0; i < 7; i++) { const x = v % 3; v = (v / 3) | 0; if (x) cnt++; if (x === 1) one++; s += x; }
       if (s % 3) cnt++;
+      if ((3 - s % 3) % 3 === 1) one++;
       if (cnt !== nc) continue;
+      if (sub && Math.max(one, cnt - one) + '' + Math.min(one, cnt - one) !== sub) continue;
       for (let e = 0; e < 495; e++) {
         let k = 0; for (const p of COMBS[e]) if (p < 8) k++;
         if (k === ke) keys.push(co * 495 + e);

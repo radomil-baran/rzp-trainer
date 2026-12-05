@@ -24,6 +24,7 @@ All cases of one RZP in one table: one row per U/D picture (U/D turns and symmet
 Filters: max length, trigger, max shown, hide variants, pairs, fake pairs, and face shapes: pick the shape of one face (which stickers are bad, up to turning and mirroring the face), then the shape of the other face from the ones that go with it; both galleries are sorted by the shortest DR.
 
 ## RZPs
+6c and 8c are split by corner twists (how many twisted one way and how many the other): 6c into 3+3 and 6+0, 8c into 4+4 and 7+1. 8c0e 7+1 and 8c2e 7+1 have no DR in 7 moves or less.
 All of them: 0c2e … 8c8e, 36 in total. 2c8e, 6c0e and 7c0e are missing because none of their cases has a DR in 7 moves or less.
 
 ## Data

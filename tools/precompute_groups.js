@@ -4,7 +4,7 @@
 const fs = require('fs'), R = require(__dirname + '/../logic.js');
 for (const name of process.argv.slice(2)) {
   const t0 = Date.now();
-  const D = R.buildDrm(name, fs.readFileSync(`${__dirname}/../data/${name}.txt`, 'utf8'));
+  const D = R.buildDrm(name, fs.readFileSync(`${__dirname}/../data/${name.split('_')[0]}.txt`, 'utf8'));
   const rows = R.buildTable(D), done = new Set(), out = [];
   for (const r of rows) for (const c of r.cols) {
     if (c.same || c.opt > 7 || done.has(c.i)) continue; done.add(c.i);
