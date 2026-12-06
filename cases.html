@@ -44,15 +44,28 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .shapebtn[aria-expanded=true]{border-color:var(--acc)}
 .shapebtn svg{width:26px;height:26px}
 .x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:13px;text-decoration:underline;padding:4px}
+.top{position:sticky;top:0;z-index:20;box-shadow:0 1px 0 var(--line)}
+#filtbtn{display:none}
+.gallery{max-height:45vh;overflow-y:auto}
+@media (max-width:700px){
+  header{padding:8px 12px;gap:8px}
+  header h1{font-size:16px}
+  #filtbtn{display:inline-flex}
+  .filters{display:none;max-height:60vh;overflow-y:auto}
+  .top.open .filters{display:flex}
+}
+
 </style>
+<div class="top" id="top">
 <header>
   <h1>RZP → DR · cases</h1>
   <a class="icon" href=".">Trainer</a>
   <div class="grow"></div>
   <select id="drm" aria-label="RZP"></select>
+  <button class="icon" id="filtbtn" aria-expanded="false" aria-controls="filters">Filters</button>
   <button class="icon" id="themebtn" title="Light / dark">Dark</button>
 </header>
-<section class="filters" aria-label="Filters">
+<section class="filters" id="filters" aria-label="Filters">
   <div class="f"><label for="maxOpt">Max length</label><input type="range" id="maxOpt" min="1" max="7"><output id="maxOptV"></output></div>
   <div class="f"><label for="minTrig">Trigger</label><input type="range" id="minTrig" min="1" max="7"><output id="minTrigV"></output><span>–</span><input type="range" id="maxTrig" min="1" max="7" aria-label="Max trigger"><output id="maxTrigV"></output></div>
   <div class="f"><label for="maxDisp">Max shown</label><input type="range" id="maxDisp" min="1" max="7"><output id="maxDispV"></output></div>
@@ -77,6 +90,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .sh b{color:var(--ink)}
 </style>
 <section class="gallery" id="gallery" aria-live="polite"><p id="galhint"></p><div class="gal" id="gal"></div></section>
+</div>
 
 <style>
 main{max-width:1500px;margin:0 auto;padding:12px max(3vw,10px) 40px}
@@ -113,7 +127,7 @@ main{max-width:1500px;margin:0 auto;padding:12px max(3vw,10px) 40px}
 
 <script>
 // stale-copy guard: if the browser served an old copy of this page, refresh the cached files once and reload
-const VER = '20';
+const VER = '21';
 (async () => {
   try {
     const v = (await (await fetch('version.txt', {cache: 'no-store'})).text()).trim();
@@ -124,7 +138,7 @@ const VER = '20';
   } catch (e) {}
 })();
 </script>
-<script src="logic.js?v=20"></script>
+<script src="logic.js?v=21"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -193,6 +207,7 @@ $('hideVar').addEventListener('change', () => { T.hideVar = $('hideVar').checked
 if (![...$('drm').options].some(o => o.value === T.drm)) T.drm = SPLIT(T.drm.split('_')[0])[0];
 $('drm').value = T.drm;
 $('drm').addEventListener('change', () => { T.drm = $('drm').value; f1 = f2 = null; save(); load(); });
+$('filtbtn').addEventListener('click', () => { const o = $('top').classList.toggle('open'); $('filtbtn').setAttribute('aria-expanded', o); });
 $('sb1').addEventListener('click', () => toggleGallery(1));
 $('sb2').addEventListener('click', () => toggleGallery(2));
 $('clearShapes').addEventListener('click', () => { f1 = f2 = null; closeGallery(); refresh(); });
@@ -203,7 +218,7 @@ let D = null, PRE = null, ROWS = [], shown = [], rendered = 0;
 async function load() {
   $('count').textContent = `Loading ${DRM_LABEL(T.drm)}…`; $('rows').innerHTML = '';
   if (!DATA[T.drm]) {
-    const [res, pg] = await Promise.all([fetch('data/' + T.drm.split('_')[0] + '.txt'), fetch('data/' + T.drm + '.grp.txt?v=20').catch(() => null)]);
+    const [res, pg] = await Promise.all([fetch('data/' + T.drm.split('_')[0] + '.txt'), fetch('data/' + T.drm + '.grp.txt?v=21').catch(() => null)]);
     if (!res.ok) { $('count').textContent = 'Missing data for ' + DRM_LABEL(T.drm); return; }
     const text = await res.text();
     $('count').textContent = `Preparing ${DRM_LABEL(T.drm)}…`; await new Promise(r => setTimeout(r, 20));
@@ -307,7 +322,7 @@ function refresh() {
   if (!D) return;
   renderShapeButtons();
   shown = ROWS.filter(r => baseOk(r) && shapeOk(r));
-  $('count').textContent = `${DRM_LABEL(T.drm)}: ${shown.length} of ${ROWS.length} cases (U/D pre-AUF and symmetries merged), sorted by shortest DR · v20`;
+  $('count').textContent = `${DRM_LABEL(T.drm)}: ${shown.length} of ${ROWS.length} cases (U/D pre-AUF and symmetries merged), sorted by shortest DR · v21`;
   $('rows').innerHTML = ''; rendered = 0; target = 0; run++; busy = false; renderMore();
   if (galFor) renderGallery();
 }

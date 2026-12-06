@@ -149,11 +149,11 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:24px 14px}
     <div class="list mono" id="list"></div>
   </section>
 </main>
-<footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT). · v20</footer>
+<footer>Idea from Evan Brown's drm doc. Solutions computed with our own solver. Scrambler: cubejs (MIT). · v21</footer>
 
 <script>
 // stale-copy guard: if the browser served an old copy of this page, refresh the cached files once and reload
-const VER = '20';
+const VER = '21';
 (async () => {
   try {
     const v = (await (await fetch('version.txt', {cache: 'no-store'})).text()).trim();
@@ -164,7 +164,7 @@ const VER = '20';
   } catch (e) {}
 })();
 </script>
-<script src="logic.js?v=20"></script>
+<script src="logic.js?v=21"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
