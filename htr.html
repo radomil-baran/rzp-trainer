@@ -35,7 +35,7 @@ select{border:1px solid var(--line);background:var(--bg);border-radius:8px;paddi
 .sh svg{width:44px;height:22px}
 .sh small{color:var(--mute);font-size:10px}
 main{padding:10px max(4vw,14px) 60vh}
-.stat{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.legend{font-size:12px;margin-top:-6px}.stat{color:var(--mute);font-size:14px;margin:4px 0 10px}
 h2{font-size:16px;margin:22px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 h2 svg{width:56px;height:28px}
 h2 small{color:var(--mute);font-weight:400;font-size:13px}
@@ -50,7 +50,7 @@ h2 small{color:var(--mute);font-weight:400;font-size:13px}
 .alg .n{color:var(--mute);font-size:12px;width:1.6em;text-align:right;flex:none}
 .alg.opt .t{font-weight:600}
 .alg .pre{color:var(--mute)}
-.alg mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+.alg u{text-decoration:underline dotted var(--acc) 2px;text-underline-offset:4px}.alg mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
 .alg .tag{font-family:"IBM Plex Sans",sans-serif;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px}
 .alg .tag.end{color:var(--acc);border-color:var(--acc)}
 .var{margin-left:2.2em;font-size:13px}
@@ -96,6 +96,7 @@ details.vd{margin-left:2.2em}
 </div>
 <main>
   <div class="stat" id="stat">Loading…</div>
+  <div class="stat legend"><u style="text-decoration:underline dotted var(--acc) 2px;text-underline-offset:4px">underlined</u> = part of the alg that has a variant · <mark style="background:var(--mark);color:inherit">highlighted</mark> = what the variant does there instead · <b>changes the ending</b> = the variant ends differently · <b>ends X</b> = the same alg from another side, ending with X</div>
   <div id="list"></div>
 </main>
 <script>
@@ -135,21 +136,25 @@ function caseSvg(f){
   net(3*c+2*o+8,['D7','D8','D9','D4','D5','D6','D1','D2','D3'],['B9','B8','B7'],['L7','L8','L9'],['R9','R8','R7'],['F7','F8','F9']);
   return s+'</svg>'}
 function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
-function algHtml(a,w){
+function algHtml(a,w,under){
   let t=a?a.split(' '):[];let pre='';
   if(t.length&&t[0].startsWith('(')){let k=0;while(!t[k].endsWith(')'))k++;pre=t.slice(0,k+1).join(' ');t=t.slice(k+1);if(w){w=[w[0]-1,w[1]-1]}}
   let body;
-  if(w){const i=Math.max(0,w[0]),j=Math.max(i,w[1]);body=esc(t.slice(0,i).join(' '))+(i?' ':'')+'<mark>'+esc(t.slice(i,j).join(' '))+'</mark>'+(j<t.length?' ':'')+esc(t.slice(j).join(' '))}
+  if(w){const i=Math.max(0,w[0]),j=Math.max(i,w[1]);const T=under?'u':'mark';body=esc(t.slice(0,i).join(' '))+(i?' ':'')+`<${T}>`+esc(t.slice(i,j).join(' '))+`</${T}>`+(j<t.length?' ':'')+esc(t.slice(j).join(' '))}
   else body=esc(t.join(' '))||'(solved)';
   return (pre?`<span class="pre">${esc(pre)}</span> `:'')+body}
-function lineHtml(x,o,cls){
+const ntok=a=>a?a.replace(/\([^)]*\)/,'P').split(' ').length:0;
+function lineHtml(x,o,cls,uw){
   let tag='';
-  if(x.e)tag=` <span class="tag end">ending ${esc(x.e)}</span>`;
-  else if(x.w&&x.w[1]>=x.a.replace(/\([^)]*\)/,'P').split(' ').length)tag=' <span class="tag end">end</span>';
-  return `<div class="alg ${cls}${x.l===o?' opt':''}"><span class="n">${x.l}</span><span class="t">${algHtml(x.a,x.w)}</span>${tag}</div>`}
+  if(x.e)tag=` <span class="tag end" title="Same alg seen from another side: it ends differently">ends ${esc(x.e)}</span>`;
+  else if(x.w&&x.w[1]>=ntok(x.a))tag=' <span class="tag end" title="The changed part reaches the last move">changes the ending</span>';
+  return `<div class="alg ${cls}${x.l===o?' opt':''}"><span class="n">${x.l}</span><span class="t">${algHtml(x.a,x.w||uw,!x.w&&uw)}</span>${tag}</div>`}
 const BYID={};
 function mainHtml(m,o,cid,mi){
-  let h=lineHtml(m,o,'');
+  let uw=null;const nm=ntok(m.a);
+  for(const v of m.v)if(v.w){const j=ntok(v.a)-v.w[1];const a=v.w[0],b=nm-j;uw=uw?[Math.min(uw[0],a),Math.max(uw[1],b)]:[a,b]}
+  if(uw&&uw[1]<=uw[0])uw=null;
+  let h=lineHtml(m,o,'',uw);
   if(m.v.length){
     const open=st.vx;
     h+=`<details class="vd" data-c="${cid}" data-m="${mi}"${open?' open':''}><summary>${m.v.length} variant${m.v.length>1?'s':''}</summary>${open?varsHtml(m,o):''}</details>`}
