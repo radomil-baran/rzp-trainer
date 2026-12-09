@@ -40,7 +40,7 @@ Code: MIT (`LICENSE`). The bundled scrambler cubejs (`cube.js`, `solve.js`) is �
 ## HTR → slice cases (`htr.html`)
 
 All 1296 HTR cases solved to "U/D solved, E-slice edges in the slice" with all 18 moves.
-Pre (U2), (D2), (U2 D2) and a final U2 D2 are free; a final U2 or D2 alone counts.
+Pre (U2), (D2), (U2 D2) are free; anything at the end counts, including a final U2 D2.
 Every optimal and every optimal+1 solution is listed, merged by symmetry and the U2↔D2 slice
 equivalence (the U2 version is kept). Variants under an alg are either the same alg with a
 different ending (axis or quarter-turn direction) or a local rewrite of at most 5 moves

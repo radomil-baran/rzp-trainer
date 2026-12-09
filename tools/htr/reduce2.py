@@ -13,7 +13,6 @@ def groups_of(v):
     for p,L,a in v:
         t=a.split()
         if t and t[0] in ('U2','D2'): continue
-        if len(t)>=2 and set(t[-2:])=={'U2','D2'}: continue
         items.add((p,a,L))
     keyset={(p,a) for p,a,L in items}
     par={k:k for k in keyset}
@@ -54,12 +53,11 @@ AX={'U':0,'D':0,'R':1,'L':1,'F':2,'B':2}
 def sig(a):
     t=a.split()
     if not t: return ()
-    ax=AX[t[-1][0]]; q=[]; h=0
+    ax=AX[t[-1][0]]; blk=[]
     for m in reversed(t):
         if AX[m[0]]!=ax: break
-        if m.endswith('2'): h+=1
-        else: q.append(m.replace('D','U') if ax==0 else m)
-    return ('UD','RL','FB')[ax],tuple(sorted(q)),h
+        blk.append(m)
+    return tuple(sorted(blk))
 def sigtxt(a):
     t=a.split(); ax=AX[t[-1][0]]; blk=[]
     for m in reversed(t):

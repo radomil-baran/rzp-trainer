@@ -4,7 +4,7 @@ exec(open('/home/claude/htr/reduce2.py').read())
 shape=pickle.load(open('/home/claude/htr/case_shape.pkl','rb'))
 cases=pickle.load(open('/home/claude/htr/cases.pkl','rb'))
 sols=collections.defaultdict(list)
-for line in open('/home/claude/htr/sols_all.txt'):
+for line in open('/home/claude/htr/sols_all2.txt'):
     t=line.split(); sols[int(t[0])].append((int(t[1]),int(t[2]),' '.join(t[3:])))
 SIDE=[f+str(i) for f in 'FRBL' for i in (1,2,3,7,8,9)]
 out=[]

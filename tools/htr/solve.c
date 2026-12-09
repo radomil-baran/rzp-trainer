@@ -58,7 +58,7 @@ int main(){
   /* goals: identity and U2D2 = U2*D2 */
   for(int i=0;i<8;i++){gcp[0][i]=i;} for(int i=0;i<12;i++)gep[0][i]=i;
   { int u=2,d=11; int cp[8],ep[12]; for(int i=0;i<8;i++)cp[i]=Mcp[u][Mcp[d][i]]; for(int i=0;i<12;i++)ep[i]=Mep[u][Mep[d][i]];
-    memcpy(gcp[1],cp,sizeof cp); memcpy(gep[1],ep,sizeof ep);}
+    memcpy(gcp[1],gcp[0],sizeof cp); memcpy(gep[1],gep[0],sizeof ep);}
   for(int r=0;r<40320;r++){int p[8];unrankp(r,p);for(int m=0;m<18;m++){int q[8];for(int i=0;i<8;i++)q[i]=p[Mcp[m][i]];cpm[r][m]=rankp(q);}}
   for(int v=0;v<2187;v++){int c[8];codecode(v,c);for(int m=0;m<18;m++){int q[8];for(int i=0;i<8;i++)q[i]=(c[Mcp[m][i]]+Mco[m][i])%3;com[v][m]=cocoord(q);}}
   CT=malloc(40320L*2187);memset(CT,255,40320L*2187);
