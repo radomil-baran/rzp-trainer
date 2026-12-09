@@ -59,6 +59,16 @@ details>summary{cursor:pointer;color:var(--mute);font-size:12px;list-style:none;
 details>summary::before{content:"▸ "}
 details[open]>summary::before{content:"▾ "}
 details.vd{margin-left:2.2em}
+.recbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 14px}
+.rechead{display:flex;gap:8px;align-items:center}.pill{font-size:11px;border-radius:6px;padding:0 6px;border:1px solid}.pill.ok{color:var(--acc);border-color:var(--acc)}.pill.dr{color:#c2410c;border-color:#c2410c}
+.recnote{font-size:12px;color:var(--mute);margin:4px 0 8px}
+.rectabs{display:flex;flex-wrap:wrap;gap:14px;overflow-x:auto}
+table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:left;font-weight:600;font-size:12px;color:var(--mute);padding-bottom:2px}
+.rt th,.rt td{border:1px solid var(--line);padding:3px 6px;text-align:center;vertical-align:top}
+.rt th{font-family:"IBM Plex Mono",monospace;font-weight:600;background:var(--bg)}
+.rt td.lo{background:var(--bg)}.rt td.amb{background:light-dark(#fff1e6,#3a2a1c)}
+.rt td a{display:block;text-decoration:none;color:var(--ink);font-weight:600;padding:1px 0}
+.rt td a small{display:block;font-weight:400;font-size:10px;color:var(--mute);line-height:1.1}
 .empty{color:var(--mute);padding:30px 0}
 @media (max-width:700px){
   header{padding:8px 12px;gap:8px}
@@ -97,16 +107,17 @@ details.vd{margin-left:2.2em}
 <main>
   <div class="stat" id="stat">Loading…</div>
   <div class="stat legend"><u style="text-decoration:underline dotted var(--acc) 2px;text-underline-offset:4px">underlined</u> = part of the alg that has a variant · <mark style="background:var(--mark);color:inherit">highlighted</mark> = what the variant does there instead · <b>changes the ending</b> = the variant ends differently · <b>ends X</b> = the same alg from another side, ending with X</div>
+  <div id="rec"></div>
   <div id="list"></div>
 </main>
 <script>
-const VER='23';
+const VER='24';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
 const store={get(k,d){try{const v=localStorage.getItem('htr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('htr.'+k,JSON.stringify(v))}catch(e){}}};
 let DATA=null,SHAPES=null;
-const st={omin:store.get('omin',0),omax:store.get('omax',10),nopt:store.get('nopt',0),sort:store.get('sort','shape'),o1:store.get('o1',false),vx:store.get('vx',false),sh:new Set(store.get('sh',[]))};
+const st={omin:store.get('omin',0),omax:store.get('omax',10),nopt:store.get('nopt',0),sort:store.get('sort','shape'),o1:store.get('o1',false),vx:store.get('vx',false),sh:new Set(store.get('sh',[])),ids:null};let REC=null;
 function save(){store.set('omin',st.omin);store.set('omax',st.omax);store.set('nopt',st.nopt);store.set('sort',st.sort);store.set('o1',st.o1);store.set('vx',st.vx);store.set('sh',[...st.sh])}
 // theme
 (function(){const t=store.get('theme','light');document.documentElement.dataset.theme=t;$('themebtn').textContent=t==='dark'?'Light':'Dark';
@@ -163,18 +174,37 @@ function varsHtml(m,o){return m.v.map(v=>lineHtml(v,o,'var')).join('')}
 function o1Html(c){return c.m.map((m,i)=>[m,i]).filter(([m])=>m.l!==c.o).map(([m,i])=>mainHtml(m,c.o,c.id,i)).join('')}
 function cardHtml(c){
   const opt=c.m.filter(m=>m.l===c.o),n1=c.m.length-opt.length;
-  let h=`<div class="card"><div class="pic">${caseSvg(c.f)}</div><div><div class="meta"><b>${c.s}</b> · #${c.id} · optimal <b>${c.o}</b> · ${opt.length} alg${opt.length>1?'s':''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div></div><div class="algs">`;
+  let h=`<div class="card"><div class="pic">${caseSvg(c.f)}</div><div><div class="meta"><b>${c.s}</b> · #${c.id} · optimal <b>${c.o}</b> · ${opt.length} alg${opt.length>1?'s':''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div>${twinHtml(c)}</div><div class="algs">`;
   h+=c.m.map((m,i)=>m.l===c.o?mainHtml(m,c.o,c.id,i):'').join('');
   if(n1)h+=`<details class="o1" data-c="${c.id}"${st.o1?' open':''}><summary>opt+1 (${n1})</summary>${st.o1?o1Html(c):''}</details>`;
   return h+'</div></div>'}
+function twinHtml(c){if(!REC)return '';const t=REC.tw[c.id];if(t==null)return '';
+  if(t===c.id)return '<div class="meta">AUF twin: itself</div>';const o=BYID[t];
+  return `<div class="meta">AUF twin (final U2): <a href="#" data-ids="${c.id},${t}">#${t} · ${o.o}</a></div>`}
 function nOpt(c){return c.m.filter(m=>m.l===c.o).length}
 function filtered(){
-  return DATA.filter(c=>c.o>=st.omin&&c.o<=st.omax&&nOpt(c)>=st.nopt&&(!st.sh.size||st.sh.has(c.s)))}
+  return DATA.filter(c=>c.o>=st.omin&&c.o<=st.omax&&nOpt(c)>=st.nopt&&(!st.sh.size||st.sh.has(c.s))&&(!st.ids||st.ids.includes(c.id)))}
+const RECNOTE={full:'Recognition in your vocabulary (from your sheet). Layers: s = all bars, 2e = two bars + two wrong edges, H = corners matched, edges wrong (headlights), N = four half-strips the same way, 2c = half-strips alternating. Pairs: par/perp = 2e axes, aligned / not aligned = N/2c patterns line up on U and D (after any U2).',
+draft:'DRAFT — layer patterns only, not yet a real system. Each side of a layer reads corner-edge-corner: B = bar (all three one colour), H = headlights (corners match, edge different), P / p = half-strip (corner+edge one colour, on the left / right). Cells with several cases (orange) still need a rule.'};
+function recHtml(){
+  if(!REC||st.sh.size!==1||st.ids)return '';
+  const s=[...st.sh][0],R=REC.shapes[s];if(!R)return '';
+  let h=`<div class="recbox"><div class="rechead"><b>Recognition · ${s}</b> <span class="pill ${R.full?'ok':'dr'}">${R.full?'ready':'draft'}</span></div><div class="recnote">${R.full?RECNOTE.full:RECNOTE.draft}</div><div class="rectabs">`;
+  for(const T of R.tables){
+    h+=`<table class="rt"><caption>${T.t}</caption><tr><th></th>${T.cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
+    T.rows.forEach((r,i)=>{h+=`<tr><th>${r}</th>`;T.cols.forEach((c,j)=>{
+      const v=T.cells[r+'|'+c];
+      if(!v){h+=`<td class="${j<i?'lo':''}">${j<i?'':'–'}</td>`;return}
+      h+=`<td class="${v.some(e=>e.amb)?'amb':''}">`+v.map(e=>`<a href="#" data-ids="${e.c.join(',')}" title="${e.n||''}">${e.c.map(i=>BYID[i].o).join(',')}${e.n?`<small>${e.n}</small>`:''}</a>`).join('')+'</td>'});
+      h+='</tr>'});
+    h+='</table>'}
+  return h+'</div></div>'}
 let RQ=null,obs=null;
 function render(){
   const L=filtered();
   const cs=[...L].sort((a,b)=>st.sort==='opt'?(a.o-b.o||shCmp(a.s,b.s)||a.id-b.id):(shCmp(a.s,b.s)||a.o-b.o||a.id-b.id));
-  $('stat').textContent=`${L.length} of ${DATA.length} cases`;
+  $('stat').innerHTML=`${L.length} of ${DATA.length} cases`+(st.ids?' · <a href="#" id="allids">show all</a>':'');
+  $('rec').innerHTML=recHtml();
   const list=$('list');list.innerHTML=cs.length?'':'<div class="empty">No cases match.</div>';
   const cnt={},dist={};
   for(const c of cs){const k=st.sort==='opt'?c.o:c.s;cnt[k]=(cnt[k]||0)+1;(dist[k]=dist[k]||{})[c.o]=(dist[k][c.o]||0)+1}
@@ -198,6 +228,9 @@ function more(){
     obs=obs||new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))requestAnimationFrame(more)},{rootMargin:'1200px'});
     obs.disconnect();obs.observe(sen)}
 }
+document.addEventListener('click',e=>{const a=e.target.closest('[data-ids]');
+  if(a){e.preventDefault();st.ids=a.dataset.ids.split(',').map(Number);render();$('stat').scrollIntoView({block:'start'});window.scrollBy(0,-($('top').offsetHeight+8));return}
+  if(e.target.id==='allids'){e.preventDefault();st.ids=null;render()}});
 $('list').addEventListener('toggle',e=>{const d=e.target;if(!d.open||d.dataset.done)return;const c=BYID[d.dataset.c];if(!c)return;
   if(d.classList.contains('o1')){if(!d.querySelector('.alg'))d.insertAdjacentHTML('beforeend',o1Html(c))}
   else if(!d.querySelector('.alg'))d.insertAdjacentHTML('beforeend',varsHtml(c.m[+d.dataset.m],c.o));
@@ -212,7 +245,7 @@ function gallery(){
     if(st.sh.has(k))st.sh.delete(k);else st.sh.add(k);b.setAttribute('aria-pressed',st.sh.has(k));changed()}}
 $('galbtn').onclick=()=>{const g=$('gal');g.hidden=!g.hidden;$('galbtn').setAttribute('aria-expanded',!g.hidden);$('galbtn').textContent='Shapes '+(g.hidden?'▾':'▴')};
 function shLabel(){$('shsel').textContent=st.sh.size?[...st.sh].sort(shCmp).join(' '):'all';$('clearSh').hidden=!st.sh.size}
-function changed(){save();shLabel();render();window.scrollTo(0,0)}
+function changed(){st.ids=null;save();shLabel();render();window.scrollTo(0,0)}
 function controls(){
   for(let i=0;i<=10;i++){$('omin').add(new Option(i,i));$('omax').add(new Option(i,i))}
   [[0,'any'],[2,'≥ 2'],[3,'≥ 3'],[5,'≥ 5'],[10,'≥ 10']].forEach(([v,t])=>$('nopt').add(new Option(t,v)));
@@ -224,6 +257,7 @@ function controls(){
   $('showO1').onchange=()=>{st.o1=$('showO1').checked;save();render()};
   $('showVar').onchange=()=>{st.vx=$('showVar').checked;save();render()};
   $('clearSh').onclick=()=>{st.sh.clear();gallery();changed()}}
+fetch('data/htr_rec.json?v='+VER).then(r=>r.json()).then(j=>{REC=j;if(DATA)render()}).catch(()=>{});
 fetch('data/htr.json?v='+VER).then(r=>r.json()).then(j=>{DATA=j.cases;SHAPES=j.shapes;DATA.forEach(c=>BYID[c.id]=c);controls();gallery();shLabel();render()})
   .catch(e=>{$('stat').textContent='Could not load data: '+e});
 </script>
