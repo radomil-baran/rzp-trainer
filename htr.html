@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTR → slice cases</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Same voice as cases.html: a quiet, dense case sheet. One card per HTR case, grouped by shape. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#141615);--card:light-dark(#fff,#1d201e);--ink:light-dark(#151816,#e9ece9);--mute:light-dark(#6a716c,#98a09a);--line:light-dark(#dfe3df,#2e332f);--acc:light-dark(#0f7a4a,#3fcf8e);--accink:light-dark(#fff,#08140e);--mark:light-dark(#fde68a,#6b5a12);--home:light-dark(#151816,#e9ece9);--away:light-dark(#fff,#1d201e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.mono,.alg{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button,select,input{font:inherit;color:inherit}
+a{color:var(--acc)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:18px;margin:0;font-weight:600}
+.grow{flex:1}
+.icon{border:1px solid var(--line);background:none;border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;color:var(--ink)}
+select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:2px 8px;min-height:34px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--card)}
+.f{display:flex;align-items:center;gap:8px;font-size:14px}
+.f>label,.f>span.l{color:var(--mute)}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:13px;text-decoration:underline;padding:4px}
+.top{position:sticky;top:0;z-index:20;box-shadow:0 1px 0 var(--line)}
+#filtbtn{display:none}
+.gal[hidden]{display:none}.gal{display:flex;flex-direction:column;gap:6px;width:100%;max-height:34vh;overflow-y:auto}
+.galrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.galnote{font-size:12px;color:var(--mute)}.galrow b{width:1.4em;color:var(--mute);font-weight:600}
+.sh{display:inline-flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 5px 2px;cursor:pointer;font-size:12px;line-height:1.1}
+.sh[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.sh svg{width:44px;height:22px}
+.sh small{color:var(--mute);font-size:10px}
+main{padding:10px max(4vw,14px) 60vh}
+.stat{color:var(--mute);font-size:14px;margin:4px 0 10px}
+h2{font-size:16px;margin:22px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2 svg{width:56px;height:28px}
+h2 small{color:var(--mute);font-weight:400;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;content-visibility:auto;contain-intrinsic-size:auto 220px}
+.pic svg{width:150px;height:76px;display:block}
+.meta{font-size:13px;color:var(--mute)}
+.meta b{color:var(--ink)}
+.setup{font-size:12px;color:var(--mute);word-break:break-word}
+.algs{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.alg{font-size:14px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.alg .n{color:var(--mute);font-size:12px;width:1.6em;text-align:right;flex:none}
+.alg.opt .t{font-weight:600}
+.alg .pre{color:var(--mute)}
+.alg mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+.alg .tag{font-family:"IBM Plex Sans",sans-serif;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+.alg .tag.end{color:var(--acc);border-color:var(--acc)}
+.var{margin-left:2.2em;font-size:13px}
+.var .t{font-weight:400}
+details>summary{cursor:pointer;color:var(--mute);font-size:12px;list-style:none;padding:2px 0}
+details>summary::before{content:"▸ "}
+details[open]>summary::before{content:"▾ "}
+details.vd{margin-left:2.2em}
+.empty{color:var(--mute);padding:30px 0}
+@media (max-width:700px){
+  header{padding:8px 12px;gap:8px}
+  header h1{font-size:16px}
+  .hm{display:none}
+  #filtbtn{display:inline-flex}
+  .filters{display:none;max-height:70vh;overflow-y:auto}
+  .top.open .filters{display:flex}
+  main{padding:8px 8px 60vh}
+  .card{padding:8px 10px;gap:4px 8px}
+  .pic svg{width:124px;height:63px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top" id="top">
+<header>
+  <h1>HTR<span class="hm"> → slice</span></h1>
+  <a class="icon" href=".">Trainer</a>
+  <a class="icon" href="cases.html">RZP</a>
+  <div class="grow"></div>
+  <button class="icon" id="filtbtn" aria-expanded="false" aria-controls="filters">Filters</button>
+  <button class="icon" id="themebtn" title="Light / dark">Dark</button>
+</header>
+<section class="filters" id="filters" aria-label="Filters">
+  <div class="f"><label for="omin">Optimal</label><select id="omin"></select><span>–</span><select id="omax" aria-label="Max optimal"></select></div>
+  <div class="f"><label for="nopt">Optimal algs</label><select id="nopt"></select></div>
+  <div class="f"><label for="sort">Sort</label><select id="sort"><option value="shape">by shape</option><option value="opt">by length</option></select></div>
+  <label class="f chk"><input type="checkbox" id="showO1"> Show opt+1</label>
+  <label class="f chk"><input type="checkbox" id="showVar"> Expand variants</label>
+  <div class="f"><button class="icon" id="galbtn" aria-expanded="false" aria-controls="gal">Shapes ▾</button><span id="shsel" class="mono" style="font-size:13px">all</span><button class="x" id="clearSh" hidden>clear</button></div>
+  <div class="gal" id="gal" hidden></div>
+</section>
+</div>
+<main>
+  <div class="stat" id="stat">Loading…</div>
+  <div id="list"></div>
+</main>
+<script>
+const VER='23';
+const $=id=>document.getElementById(id);
+const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
+const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
+const store={get(k,d){try{const v=localStorage.getItem('htr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('htr.'+k,JSON.stringify(v))}catch(e){}}};
+let DATA=null,SHAPES=null;
+const st={omin:store.get('omin',0),omax:store.get('omax',10),nopt:store.get('nopt',0),sort:store.get('sort','shape'),o1:store.get('o1',false),vx:store.get('vx',false),sh:new Set(store.get('sh',[]))};
+function save(){store.set('omin',st.omin);store.set('omax',st.omax);store.set('nopt',st.nopt);store.set('sort',st.sort);store.set('o1',st.o1);store.set('vx',st.vx);store.set('sh',[...st.sh])}
+// theme
+(function(){const t=store.get('theme','light');document.documentElement.dataset.theme=t;$('themebtn').textContent=t==='dark'?'Light':'Dark';
+$('themebtn').onclick=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;store.set('theme',n);$('themebtn').textContent=n==='dark'?'Light':'Dark'}})();
+$('filtbtn').onclick=()=>{const o=$('top').classList.toggle('open');$('filtbtn').setAttribute('aria-expanded',o)};
+const shKey=s=>[s[0],+s.slice(1)];
+const shCmp=(a,b)=>{const x=shKey(a),y=shKey(b);return x[0]<y[0]?-1:x[0]>y[0]?1:x[1]-y[1]};
+// shape tile: 18 chars, U top-view then D top-view, 1 = U/D-coloured sticker at home
+function shapeSvg(p){
+  let s='<svg viewBox="0 0 62 30" aria-hidden="true">';
+  for(let k=0;k<2;k++)for(let i=0;i<9;i++){const x=k*33+(i%3)*9.6,y=(i/3|0)*9.6;
+    const h=p[k*9+i]==='1';s+=`<rect x="${x+.5}" y="${y+.5}" width="8.6" height="8.6" rx="1.5" fill="${h?'var(--home)':'var(--away)'}" stroke="var(--mute)" stroke-width=".6"/>`}
+  return s+'</svg>'}
+// case net: U face with top rows of sides, D face (seen through the top) with bottom rows of sides
+function caseSvg(f){
+  const g={};const U=f.slice(0,9),D=f.slice(9,18);
+  for(let i=0;i<9;i++){g['U'+(i+1)]=U[i];g['D'+(i+1)]=D[i]}
+  SIDE.forEach((n,i)=>g[n]=f[18+i]);
+  const c=10,o=c*.32;let s='<svg viewBox="0 0 '+(2*(3*c+2*o)+8)+' '+(3*c+2*o)+'" aria-hidden="true">';
+  const sq=(x,y,w,h,k)=>{s+=`<rect x="${x+.4}" y="${y+.4}" width="${w-.8}" height="${h-.8}" rx="1.2" fill="${COL[k]||'#888'}" stroke="#222" stroke-width=".5"/>`};
+  const net=(ox,face,top,left,right,bot)=>{
+    for(let r=0;r<3;r++)for(let q=0;q<3;q++)sq(ox+o+q*c,o+r*c,c,c,g[face[r*3+q]]);
+    top.forEach((n,i)=>sq(ox+o+i*c,0,c,o,g[n]));bot.forEach((n,i)=>sq(ox+o+i*c,o+3*c,c,o,g[n]));
+    left.forEach((n,i)=>sq(ox,o+i*c,o,c,g[n]));right.forEach((n,i)=>sq(ox+o+3*c,o+i*c,o,c,g[n]))};
+  net(0,['U1','U2','U3','U4','U5','U6','U7','U8','U9'],['B3','B2','B1'],['L1','L2','L3'],['R3','R2','R1'],['F1','F2','F3']);
+  g.U5='U';g.D5='D';
+  net(3*c+2*o+8,['D7','D8','D9','D4','D5','D6','D1','D2','D3'],['B9','B8','B7'],['L7','L8','L9'],['R9','R8','R7'],['F7','F8','F9']);
+  return s+'</svg>'}
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function algHtml(a,w){
+  let t=a?a.split(' '):[];let pre='';
+  if(t.length&&t[0].startsWith('(')){let k=0;while(!t[k].endsWith(')'))k++;pre=t.slice(0,k+1).join(' ');t=t.slice(k+1);if(w){w=[w[0]-1,w[1]-1]}}
+  let body;
+  if(w){const i=Math.max(0,w[0]),j=Math.max(i,w[1]);body=esc(t.slice(0,i).join(' '))+(i?' ':'')+'<mark>'+esc(t.slice(i,j).join(' '))+'</mark>'+(j<t.length?' ':'')+esc(t.slice(j).join(' '))}
+  else body=esc(t.join(' '))||'(solved)';
+  return (pre?`<span class="pre">${esc(pre)}</span> `:'')+body}
+function lineHtml(x,o,cls){
+  let tag='';
+  if(x.e)tag=` <span class="tag end">ending ${esc(x.e)}</span>`;
+  else if(x.w&&x.w[1]>=x.a.replace(/\([^)]*\)/,'P').split(' ').length)tag=' <span class="tag end">end</span>';
+  return `<div class="alg ${cls}${x.l===o?' opt':''}"><span class="n">${x.l}</span><span class="t">${algHtml(x.a,x.w)}</span>${tag}</div>`}
+function mainHtml(m,o){
+  let h=lineHtml(m,o,'');
+  if(m.v.length){
+    const inner=m.v.map(v=>lineHtml(v,o,'var')).join('');
+    h+=`<details class="vd"${st.vx?' open':''}><summary>${m.v.length} variant${m.v.length>1?'s':''}</summary>${inner}</details>`}
+  return h}
+function cardHtml(c){
+  const opt=c.m.filter(m=>m.l===c.o),o1=c.m.filter(m=>m.l!==c.o);
+  let h=`<div class="card"><div class="pic">${caseSvg(c.f)}</div><div><div class="meta"><b>${c.s}</b> · #${c.id} · optimal <b>${c.o}</b> · ${opt.length} alg${opt.length>1?'s':''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div></div><div class="algs">`;
+  h+=opt.map(m=>mainHtml(m,c.o)).join('');
+  if(o1.length)h+=`<details${st.o1?' open':''}><summary>opt+1 (${o1.length})</summary>${o1.map(m=>mainHtml(m,c.o)).join('')}</details>`;
+  return h+'</div></div>'}
+function nOpt(c){return c.m.filter(m=>m.l===c.o).length}
+function filtered(){
+  return DATA.filter(c=>c.o>=st.omin&&c.o<=st.omax&&nOpt(c)>=st.nopt&&(!st.sh.size||st.sh.has(c.s)))}
+function render(){
+  const L=filtered();
+  const cs=[...L].sort((a,b)=>st.sort==='opt'?(a.o-b.o||shCmp(a.s,b.s)||a.id-b.id):(shCmp(a.s,b.s)||a.o-b.o||a.id-b.id));
+  $('stat').textContent=`${L.length} of ${DATA.length} cases`;
+  let h='',cur=null,buf='';
+  const flush=()=>{if(cur!==null)h+=`<section>${cur}<div class="cards">${buf}</div></section>`;buf=''};
+  for(const c of cs){
+    const key=st.sort==='opt'?c.o:c.s;
+    if(key!==(cur===null?null:cur.key)){flush();
+      if(st.sort==='opt'){const n=cs.filter(x=>x.o===c.o).length;cur=Object.assign(new String(`<h2>${c.o} moves <small>${n} cases</small></h2>`),{key})}
+      else{const sub=cs.filter(x=>x.s===c.s);const dist={};sub.forEach(x=>dist[x.o]=(dist[x.o]||0)+1);
+        const ds=Object.keys(dist).sort((a,b)=>a-b).map(k=>`${k}×${dist[k]}`).join(' ');
+        cur=Object.assign(new String(`<h2 id="s-${c.s}">${shapeSvg(SHAPES[c.s])}${c.s} <small>${sub.length} cases · ${ds}</small></h2>`),{key})}}
+    buf+=cardHtml(c)}
+  flush();
+  $('list').innerHTML=h||'<div class="empty">No cases match.</div>';
+}
+function gallery(){
+  const by={};DATA.forEach(c=>by[c.s]=(by[c.s]||0)+1);
+  let h='';for(const L of 'ABCD'){
+    const ks=Object.keys(SHAPES).filter(k=>k[0]===L).sort(shCmp);
+    h+=`<div class="galrow"><b>${L}</b>`+ks.map(k=>`<button class="sh" data-s="${k}" aria-pressed="${st.sh.has(k)}">${shapeSvg(SHAPES[k])}<span>${k}</span><small>${by[k]||0}</small></button>`).join('')+'</div>'}
+  $('gal').innerHTML='<div class="galnote">Tap shapes to filter (several allowed). Black = a white/yellow sticker in its own colour (U layer on top, D layer seen through the top).</div>'+h;
+  $('gal').onclick=e=>{const b=e.target.closest('.sh');if(!b)return;const k=b.dataset.s;
+    if(st.sh.has(k))st.sh.delete(k);else st.sh.add(k);b.setAttribute('aria-pressed',st.sh.has(k));changed()}}
+$('galbtn').onclick=()=>{const g=$('gal');g.hidden=!g.hidden;$('galbtn').setAttribute('aria-expanded',!g.hidden);$('galbtn').textContent='Shapes '+(g.hidden?'▾':'▴')};
+function shLabel(){$('shsel').textContent=st.sh.size?[...st.sh].sort(shCmp).join(' '):'all';$('clearSh').hidden=!st.sh.size}
+function changed(){save();shLabel();render();window.scrollTo(0,0)}
+function controls(){
+  for(let i=0;i<=10;i++){$('omin').add(new Option(i,i));$('omax').add(new Option(i,i))}
+  [[0,'any'],[2,'≥ 2'],[3,'≥ 3'],[5,'≥ 5'],[10,'≥ 10']].forEach(([v,t])=>$('nopt').add(new Option(t,v)));
+  $('omin').value=st.omin;$('omax').value=st.omax;$('nopt').value=st.nopt;$('sort').value=st.sort;$('showO1').checked=st.o1;$('showVar').checked=st.vx;
+  $('omin').onchange=()=>{st.omin=+$('omin').value;if(st.omax<st.omin){st.omax=st.omin;$('omax').value=st.omax}changed()};
+  $('omax').onchange=()=>{st.omax=+$('omax').value;if(st.omin>st.omax){st.omin=st.omax;$('omin').value=st.omin}changed()};
+  $('nopt').onchange=()=>{st.nopt=+$('nopt').value;changed()};
+  $('sort').onchange=()=>{st.sort=$('sort').value;changed()};
+  $('showO1').onchange=()=>{st.o1=$('showO1').checked;save();render()};
+  $('showVar').onchange=()=>{st.vx=$('showVar').checked;save();render()};
+  $('clearSh').onclick=()=>{st.sh.clear();gallery();changed()}}
+fetch('data/htr.json?v='+VER).then(r=>r.json()).then(j=>{DATA=j.cases;SHAPES=j.shapes;controls();gallery();shLabel();render()})
+  .catch(e=>{$('stat').textContent='Could not load data: '+e});
+</script>
+</body>
+</html>

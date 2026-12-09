@@ -36,3 +36,13 @@ Rebuild with `tools/build_data.sh`.
 
 ## Licences
 Code: MIT (`LICENSE`). The bundled scrambler cubejs (`cube.js`, `solve.js`) is © Petri Lehtinen and Ludovic Fernandez, MIT, see `third_party/cubejs-LICENSE`.
+
+## HTR → slice cases (`htr.html`)
+
+All 1296 HTR cases solved to "U/D solved, E-slice edges in the slice" with all 18 moves.
+Pre (U2), (D2), (U2 D2) and a final U2 D2 are free; a final U2 or D2 alone counts.
+Every optimal and every optimal+1 solution is listed, merged by symmetry and the U2↔D2 slice
+equivalence (the U2 version is kept). Variants under an alg are either the same alg with a
+different ending (axis or quarter-turn direction) or a local rewrite of at most 5 moves
+(slice shift, blockyfish …), with the changed part highlighted. Shapes A1–D8 follow the
+"All HTRs" sheet. Generator: `tools/htr/` (solve.c → sols_all.txt → build_all.py).

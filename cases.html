@@ -60,6 +60,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <header>
   <h1>RZP → DR · cases</h1>
   <a class="icon" href=".">Trainer</a>
+  <a class="icon" href="htr.html">HTR</a>
   <div class="grow"></div>
   <select id="drm" aria-label="RZP"></select>
   <button class="icon" id="filtbtn" aria-expanded="false" aria-controls="filters">Filters</button>
@@ -127,7 +128,7 @@ main{max-width:1500px;overflow-anchor:none;margin:0 auto;padding:12px max(3vw,10
 
 <script>
 // stale-copy guard: if the browser served an old copy of this page, refresh the cached files once and reload
-const VER = '22';
+const VER = '23';
 (async () => {
   try {
     const v = (await (await fetch('version.txt', {cache: 'no-store'})).text()).trim();
@@ -329,7 +330,7 @@ function refresh(keep = true) {
   const a = keep && window.scrollY > 0 ? anchor() : null;
   renderShapeButtons();
   shown = ROWS.filter(r => baseOk(r) && shapeOk(r));
-  $('count').textContent = `${DRM_LABEL(T.drm)}: ${shown.length} of ${ROWS.length} cases (U/D pre-AUF and symmetries merged), sorted by shortest DR · v22`;
+  $('count').textContent = `${DRM_LABEL(T.drm)}: ${shown.length} of ${ROWS.length} cases (U/D pre-AUF and symmetries merged), sorted by shortest DR · v23`;
   $('rows').innerHTML = ''; rendered = 0; target = 0; run++; busy = false;
   // stay on the same case after a settings change; if it is filtered out, on the next one that is still shown
   let at = -1;
