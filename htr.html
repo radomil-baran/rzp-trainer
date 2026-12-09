@@ -147,38 +147,56 @@ function lineHtml(x,o,cls){
   if(x.e)tag=` <span class="tag end">ending ${esc(x.e)}</span>`;
   else if(x.w&&x.w[1]>=x.a.replace(/\([^)]*\)/,'P').split(' ').length)tag=' <span class="tag end">end</span>';
   return `<div class="alg ${cls}${x.l===o?' opt':''}"><span class="n">${x.l}</span><span class="t">${algHtml(x.a,x.w)}</span>${tag}</div>`}
-function mainHtml(m,o){
+const BYID={};
+function mainHtml(m,o,cid,mi){
   let h=lineHtml(m,o,'');
   if(m.v.length){
-    const inner=m.v.map(v=>lineHtml(v,o,'var')).join('');
-    h+=`<details class="vd"${st.vx?' open':''}><summary>${m.v.length} variant${m.v.length>1?'s':''}</summary>${inner}</details>`}
+    const open=st.vx;
+    h+=`<details class="vd" data-c="${cid}" data-m="${mi}"${open?' open':''}><summary>${m.v.length} variant${m.v.length>1?'s':''}</summary>${open?varsHtml(m,o):''}</details>`}
   return h}
+function varsHtml(m,o){return m.v.map(v=>lineHtml(v,o,'var')).join('')}
+function o1Html(c){return c.m.map((m,i)=>[m,i]).filter(([m])=>m.l!==c.o).map(([m,i])=>mainHtml(m,c.o,c.id,i)).join('')}
 function cardHtml(c){
-  const opt=c.m.filter(m=>m.l===c.o),o1=c.m.filter(m=>m.l!==c.o);
+  const opt=c.m.filter(m=>m.l===c.o),n1=c.m.length-opt.length;
   let h=`<div class="card"><div class="pic">${caseSvg(c.f)}</div><div><div class="meta"><b>${c.s}</b> · #${c.id} · optimal <b>${c.o}</b> · ${opt.length} alg${opt.length>1?'s':''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div></div><div class="algs">`;
-  h+=opt.map(m=>mainHtml(m,c.o)).join('');
-  if(o1.length)h+=`<details${st.o1?' open':''}><summary>opt+1 (${o1.length})</summary>${o1.map(m=>mainHtml(m,c.o)).join('')}</details>`;
+  h+=c.m.map((m,i)=>m.l===c.o?mainHtml(m,c.o,c.id,i):'').join('');
+  if(n1)h+=`<details class="o1" data-c="${c.id}"${st.o1?' open':''}><summary>opt+1 (${n1})</summary>${st.o1?o1Html(c):''}</details>`;
   return h+'</div></div>'}
 function nOpt(c){return c.m.filter(m=>m.l===c.o).length}
 function filtered(){
   return DATA.filter(c=>c.o>=st.omin&&c.o<=st.omax&&nOpt(c)>=st.nopt&&(!st.sh.size||st.sh.has(c.s)))}
+let RQ=null,obs=null;
 function render(){
   const L=filtered();
   const cs=[...L].sort((a,b)=>st.sort==='opt'?(a.o-b.o||shCmp(a.s,b.s)||a.id-b.id):(shCmp(a.s,b.s)||a.o-b.o||a.id-b.id));
   $('stat').textContent=`${L.length} of ${DATA.length} cases`;
-  let h='',cur=null,buf='';
-  const flush=()=>{if(cur!==null)h+=`<section>${cur}<div class="cards">${buf}</div></section>`;buf=''};
-  for(const c of cs){
-    const key=st.sort==='opt'?c.o:c.s;
-    if(key!==(cur===null?null:cur.key)){flush();
-      if(st.sort==='opt'){const n=cs.filter(x=>x.o===c.o).length;cur=Object.assign(new String(`<h2>${c.o} moves <small>${n} cases</small></h2>`),{key})}
-      else{const sub=cs.filter(x=>x.s===c.s);const dist={};sub.forEach(x=>dist[x.o]=(dist[x.o]||0)+1);
-        const ds=Object.keys(dist).sort((a,b)=>a-b).map(k=>`${k}×${dist[k]}`).join(' ');
-        cur=Object.assign(new String(`<h2 id="s-${c.s}">${shapeSvg(SHAPES[c.s])}${c.s} <small>${sub.length} cases · ${ds}</small></h2>`),{key})}}
-    buf+=cardHtml(c)}
-  flush();
-  $('list').innerHTML=h||'<div class="empty">No cases match.</div>';
+  const list=$('list');list.innerHTML=cs.length?'':'<div class="empty">No cases match.</div>';
+  const cnt={},dist={};
+  for(const c of cs){const k=st.sort==='opt'?c.o:c.s;cnt[k]=(cnt[k]||0)+1;(dist[k]=dist[k]||{})[c.o]=(dist[k][c.o]||0)+1}
+  RQ={cs,i:0,key:undefined,box:null,cnt,dist};
+  if(obs)obs.disconnect();
+  more();
 }
+function more(){
+  if(!RQ)return;const {cs}=RQ;const list=$('list');
+  const step=st.vx||st.o1?12:40;let n=0;
+  while(RQ.i<cs.length&&n<step){
+    const c=cs[RQ.i++];n++;const key=st.sort==='opt'?c.o:c.s;
+    if(key!==RQ.key){RQ.key=key;const sec=document.createElement('section');
+      if(st.sort==='opt')sec.innerHTML=`<h2>${c.o} moves <small>${RQ.cnt[key]} cases</small></h2>`;
+      else{const d=RQ.dist[key];const ds=Object.keys(d).sort((a,b)=>a-b).map(k=>`${k}×${d[k]}`).join(' ');
+        sec.innerHTML=`<h2 id="s-${c.s}">${shapeSvg(SHAPES[c.s])}${c.s} <small>${RQ.cnt[key]} cases · ${ds}</small></h2>`}
+      RQ.box=document.createElement('div');RQ.box.className='cards';sec.appendChild(RQ.box);list.appendChild(sec)}
+    RQ.box.insertAdjacentHTML('beforeend',cardHtml(c))}
+  let sen=$('sentinel');if(sen)sen.remove();
+  if(RQ.i<cs.length){sen=document.createElement('div');sen.id='sentinel';sen.style.height='1px';list.appendChild(sen);
+    obs=obs||new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))requestAnimationFrame(more)},{rootMargin:'1200px'});
+    obs.disconnect();obs.observe(sen)}
+}
+$('list').addEventListener('toggle',e=>{const d=e.target;if(!d.open||d.dataset.done)return;const c=BYID[d.dataset.c];if(!c)return;
+  if(d.classList.contains('o1')){if(!d.querySelector('.alg'))d.insertAdjacentHTML('beforeend',o1Html(c))}
+  else if(!d.querySelector('.alg'))d.insertAdjacentHTML('beforeend',varsHtml(c.m[+d.dataset.m],c.o));
+  d.dataset.done=1},true);
 function gallery(){
   const by={};DATA.forEach(c=>by[c.s]=(by[c.s]||0)+1);
   let h='';for(const L of 'ABCD'){
@@ -201,7 +219,7 @@ function controls(){
   $('showO1').onchange=()=>{st.o1=$('showO1').checked;save();render()};
   $('showVar').onchange=()=>{st.vx=$('showVar').checked;save();render()};
   $('clearSh').onclick=()=>{st.sh.clear();gallery();changed()}}
-fetch('data/htr.json?v='+VER).then(r=>r.json()).then(j=>{DATA=j.cases;SHAPES=j.shapes;controls();gallery();shLabel();render()})
+fetch('data/htr.json?v='+VER).then(r=>r.json()).then(j=>{DATA=j.cases;SHAPES=j.shapes;DATA.forEach(c=>BYID[c.id]=c);controls();gallery();shLabel();render()})
   .catch(e=>{$('stat').textContent='Could not load data: '+e});
 </script>
 </body>
