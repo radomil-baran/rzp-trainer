@@ -111,7 +111,7 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
   <div id="list"></div>
 </main>
 <script>
-const VER='27';
+const VER='28';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
@@ -195,7 +195,8 @@ function recHtml(){
     T.rows.forEach((r,i)=>{h+=`<tr><th>${r}</th>`;T.cols.forEach((c,j)=>{
       const v=T.cells[r+'|'+c];
       if(!v){h+=`<td class="${j<i?'lo':''}">${j<i?'':'–'}</td>`;return}
-      h+=`<td class="${v.some(e=>e.amb)?'amb':''}">`+v.map(e=>`<a href="#" data-ids="${e.c.join(',')}" title="${e.n||''}">${e.c.map(i=>BYID[i].o).join(',')}${e.n?`<small>${e.n}</small>`:''}</a>`).join('')+'</td>'});
+      const ln=e=>Math.min(...e.c.map(i=>BYID[i].o));const vs=[...v].sort((a,b)=>ln(a)-ln(b)||(a.n||'').localeCompare(b.n||''));
+      h+=`<td class="${v.some(e=>e.amb)?'amb':''}">`+vs.map(e=>`<a href="#" data-ids="${e.c.join(',')}" title="${e.n||''}">${e.c.map(i=>BYID[i].o).join(',')}${e.n?`<small>${e.n}</small>`:''}</a>`).join('')+'</td>'});
       h+='</tr>'});
     h+='</table>'}
   return h+'</div></div>'}
