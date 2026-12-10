@@ -115,11 +115,11 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
 </div>
 <main>
   <div class="stat" id="stat">Loading…</div>
-  <div class="stat legend">Subsets named like your sheet: corner QT, bad corners, bad edges (e.g. 3QT-2C2E), with the corner case (2c3). Each case: optimal triggers bold, opt+1 folded. <span class="tag out" style="font-size:11px;border:1px solid;border-radius:6px;padding:0 5px">leaves DR</span> = uses a quarter turn of R/L/F/B. <mark style="background:var(--mark);color:inherit">highlighted</mark> = what a variant does differently; <b>ends X</b> = the same trigger from another side, ending with X. Picture: U on top, D below (seen from above, front at the bottom); black = piece off HTR (corner in the wrong tetrad, edge in the wrong slice). Cases are grouped by picture; cases with the same picture differ in parity (A / B / C). Triggers never start with U D or U D' (that is only a rotation), so a case with 6 or 8 bad corners is shown as the matching 2c or 0c case. Setup = a scramble from solved that gives the case.</div>
+  <div class="stat legend">Subsets named like your sheet: corner QT, bad corners, bad edges (e.g. 3QT-2C2E), with the corner case (2c3). Each case: optimal triggers bold, opt+1 folded. <span class="tag out" style="font-size:11px;border:1px solid;border-radius:6px;padding:0 5px">leaves DR</span> = uses a quarter turn of R/L/F/B. <mark style="background:var(--mark);color:inherit">highlighted</mark> = what a variant does differently; <b>ends X</b> = the same trigger from another side, ending with X. Picture: U on top, D below (seen from above, front at the bottom); black = piece off HTR (corner in the wrong tetrad, edge in the wrong slice). Cases are grouped by picture; cases with the same picture differ in parity (A / B / C). Cases that differ only by U2, D2 or U D' before the trigger count as one case (U2 just flips the first U to U', U D' is a rotation); triggers never start with U D or U D', and a case with 6 or 8 bad corners is shown as its 2c or 0c form. Setup = a scramble from solved that gives the case.</div>
   <div id="list"></div>
 </main>
 <script>
-const VER='40';
+const VER='41';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);

@@ -22,7 +22,7 @@ def f(x):
     while par[x]!=x: par[x]=par[par[x]]; x=par[x]
     return x
 for c in d:
-    for p in ["U D'","U2 D2","U' D"]:
+    for p in ["U D'","U2 D2","U' D","U2","D2","U D","U' D'"]:
         j=k2c[key(state(c['setup']+' '+p))]
         par[f(j)]=f(c['id'])
 grp=collections.defaultdict(list)
