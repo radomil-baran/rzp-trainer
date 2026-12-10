@@ -29,7 +29,7 @@ select{border:1px solid var(--line);background:var(--bg);border-radius:8px;paddi
 #filtbtn{display:none}
 .gal[hidden]{display:none}.gal{display:flex;flex-direction:column;gap:6px;width:100%;max-height:34vh;overflow-y:auto}
 .galrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.galnote{font-size:12px;color:var(--mute)}.galrow b{width:1.4em;color:var(--mute);font-weight:600}
+.apv{color:var(--acc)}.galnote{font-size:12px;color:var(--mute)}.galrow b{width:1.4em;color:var(--mute);font-weight:600}
 .sh{display:inline-flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 5px 2px;cursor:pointer;font-size:12px;line-height:1.1}
 .sh[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .sh svg{width:44px;height:22px}
@@ -112,7 +112,7 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
   <div id="list"></div>
 </main>
 <script>
-const VER='39';
+const VER='40';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
@@ -255,7 +255,7 @@ function gallery(){
   const by={};DATA.forEach(c=>by[c.s]=(by[c.s]||0)+1);
   let h='';for(const L of 'ABCD'){
     const ks=Object.keys(SHAPES).filter(k=>k[0]===L).sort(shCmp);
-    h+=`<div class="galrow"><b>${L}</b>`+ks.map(k=>`<button class="sh" data-s="${k}" aria-pressed="${st.sh.has(k)}">${shapeSvg(SHAPES[k])}<span>${k}</span><small>${by[k]||0}</small></button>`).join('')+'</div>'}
+    h+=`<div class="galrow"><b>${L}</b>`+ks.map(k=>`<button class="sh" data-s="${k}" aria-pressed="${st.sh.has(k)}">${shapeSvg(SHAPES[k])}<span>${k}${REC&&REC.shapes[k]&&REC.shapes[k].ap?' <b class="apv" title="recognition approved">✓</b>':''}</span><small>${by[k]||0}</small></button>`).join('')+'</div>'}
   $('gal').innerHTML='<div class="galnote">Tap shapes to filter (several allowed). Black = a white/yellow sticker in its own colour (U layer on top, D layer seen through the top).</div>'+h;
   $('gal').onclick=e=>{const b=e.target.closest('.sh');if(!b)return;const k=b.dataset.s;
     if(st.sh.has(k))st.sh.delete(k);else st.sh.add(k);b.setAttribute('aria-pressed',st.sh.has(k));changed()}}
@@ -273,7 +273,7 @@ function controls(){
   $('showO1').onchange=()=>{st.o1=$('showO1').checked;save();render()};
   $('showVar').onchange=()=>{st.vx=$('showVar').checked;save();render()};
   $('clearSh').onclick=()=>{st.sh.clear();gallery();changed()}}
-fetch('data/htr_rec.json?v='+VER).then(r=>r.json()).then(j=>{REC=j;if(DATA)render()}).catch(()=>{});
+fetch('data/htr_rec.json?v='+VER).then(r=>r.json()).then(j=>{REC=j;if(DATA){gallery();render()}}).catch(()=>{});
 fetch('data/htr.json?v='+VER).then(r=>r.json()).then(j=>{DATA=j.cases;SHAPES=j.shapes;DATA.forEach(c=>BYID[c.id]=c);controls();gallery();shLabel();render()})
   .catch(e=>{$('stat').textContent='Could not load data: '+e});
 </script>
