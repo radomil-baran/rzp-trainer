@@ -11,9 +11,9 @@ def rel_name(x,y):
     row=lambda n:'top' if n[1] in '123' else 'bottom'
     if x[0]==y[0] and {x[1],y[1]} in ({'1','3'},{'7','9'}): return f"{row(x)} corners on the {FN[x[0]]} match"
     return f"{x} = {y}"
-VIA1={'C11':'R','C12':'F','C14':'F','C20':'R'}
+VIA1={'C11':'R','C12':'F','C14':'F','C20':'R','C18':'R'}
 VIA2={s:(X,sorted(g,key=score)[0]) for s,(X,g) in best.items()}
-VIA2['C18']=('F',VIA2['C18'][1])
+VIA2.pop('C18')
 RC={}
 for c in cases:
     i=c['id'];s=c['s']
