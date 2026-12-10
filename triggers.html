@@ -119,7 +119,7 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
   <div id="list"></div>
 </main>
 <script>
-const VER='41';
+const VER='42';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
@@ -173,17 +173,19 @@ function mainHtml(m,o,cid,mi){
 const outStart=a=>{const f=a.split(' ')[0];return 'RLFB'.includes(f[0])&&!f.endsWith('2')};
 function mainsOf(c){if(st.qt&&c.q)return [...c.q,...c.m.filter(m=>outStart(m.a))].sort((a,b)=>a.l-b.l);return c.m}
 function optOf(c){const L=mainsOf(c).flatMap(m=>[m,...m.v]).filter(x=>keep(x.a)).map(x=>x.l);return L.length?Math.min(...L):null}
-function caseCol(c){
+function caseCol(c,lab){
   const MS=mainsOf(c),O=optOf(c);
   const ms=MS.map((m,i)=>[m,i]).filter(([m])=>keep(m.a)||m.v.some(v=>keep(v.a)));
   const opt=ms.filter(([m])=>m.l===O),o1=ms.filter(([m])=>m.l!==O);
-  let h=`<div class="col"><div class="crow"><div class="pic">${bwSvg(c.bw)}</div><div><div class="meta">${c.gn>1?`<b>${'ABC'[c.gi]}</b> · `:''}#${c.id} · optimal <b>${O==null?(st.qt&&c.q?'none ≤ 10':'> 10'):O}</b>${O!=null?` · ${opt.length} trigger${opt.length!==1?'s':''}`:''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div><div class="algs">`;
+  let h=`<div class="col"><div class="crow"><div class="pic">${bwSvg(c.bw)}</div><div><div class="meta">${lab?`<b>${lab}</b> · `:''}#${c.id} · optimal <b>${O==null?(st.qt&&c.q?'none ≤ 10':'> 10'):O}</b>${O!=null?` · ${opt.length} trigger${opt.length!==1?'s':''}`:''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div><div class="algs">`;
   h+=opt.map(([m,i])=>mainHtml(m,O,c.id,i)).join('');
   if(o1.length)h+=`<details class="o1" data-c="${c.id}" open><summary>opt+1 (${o1.length})</summary>${o1.map(([m,i])=>mainHtml(m,O,c.id,i)).join('')}</details>`.replace(' open>',st.o1?' open>':'>');
   return h+'</div></div></div></div>'}
 function groupHtml(cs){
-  const c0=cs[0];
-  return `<div class="card grp"><div class="cols2" style="grid-column:1/-1"><div class="meta"><b>${c0.tab}</b> · ${c0.lab} ${c0.be}e${c0.gn>1?` · ${c0.gn} cases with this picture (different parity)`:''}</div>${cs.map(caseCol).join('')}</div></div>`}
+  const c0=cs[0];const L=c=>cs.length>1?'ABC'[c.gi]:'';
+  const hid=DATA.filter(c=>c.g===c0.g&&!cs.includes(c));
+  const note=cs.length>1?` · ${cs.length} cases with this picture (different parity)`:hid.length?` · another case with this picture and a different parity (${hid.map(c=>'#'+c.id).join(', ')}) is hidden by the filters`:'';
+  return `<div class="card grp"><div class="cols2" style="grid-column:1/-1"><div class="meta"><b>${c0.tab}</b> · ${c0.lab} ${c0.be}e${note}</div>${cs.map(c=>caseCol(c,L(c))).join('')}</div></div>`}
 function tabKey(t){const m=t.match(/(\d)QT-(\d)C(\d)E/);return m?[+m[1],+m[2],+m[3]]:[9,9,9]}
 const tabCmp=(a,b)=>{const x=tabKey(a),y=tabKey(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]};
 function eff(c){return optOf(c)}
