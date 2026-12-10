@@ -85,6 +85,8 @@ for s_,R in REC.items():
                 for e in v: e['amb']=1
 exec(open('/home/claude/htr/rec/sqrec.py').read().split("if __name__")[0])
 exec(open('/home/claude/htr/rec/strips.py').read().split("if __name__")[0]+open('/home/claude/htr/rec/strips.py').read().split("print(' ',k,v,tag,'| ours',got)")[1])
+exec(open('/home/claude/htr/rec/a2final.py').read().replace("print(","(lambda *a,**k:None)("))
+REC['A2']={'full':True,'sys':'a2','tables':build_a2()}
 for s_ in ['D2','D7']:
     REC[s_]={'full':True,'sys':'strips','tables':build_strips(s_)}
 for s_ in ['D1','D4','D6','D8']:
