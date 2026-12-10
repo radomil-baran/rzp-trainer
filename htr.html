@@ -51,7 +51,7 @@ h2 small{color:var(--mute);font-weight:400;font-size:13px}
 .alg.opt .t{font-weight:600}
 .alg .pre{color:var(--mute)}
 .alg u{text-decoration:underline dotted var(--acc) 2px;text-underline-offset:4px}.alg mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
-.alg .tag{font-family:"IBM Plex Sans",sans-serif;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+.meta .tag,.alg .tag{font-family:"IBM Plex Sans",sans-serif;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px}
 .alg .tag.end{color:var(--acc);border-color:var(--acc)}
 .var{margin-left:2.2em;font-size:13px}
 .var .t{font-weight:400}
@@ -65,7 +65,7 @@ details.vd{margin-left:2.2em}
 .rectabs{display:flex;flex-wrap:wrap;gap:14px;overflow-x:auto}
 table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:left;font-weight:600;font-size:12px;color:var(--mute);padding-bottom:2px}
 .rt th,.rt td{border:1px solid var(--line);padding:3px 6px;text-align:center;vertical-align:top}
-.rt th{font-family:"IBM Plex Mono",monospace;font-weight:600;background:var(--bg)}
+.rt.rl th{text-align:left;font-family:"IBM Plex Sans",sans-serif;font-weight:400}.rt.rl td a{display:inline}.rt th{font-family:"IBM Plex Mono",monospace;font-weight:600;background:var(--bg)}
 .rt td.lo{background:var(--bg)}.rt td.amb{background:light-dark(#fff1e6,#3a2a1c)}
 .rt td a{display:block;text-decoration:none;color:var(--ink);font-weight:600;padding:1px 0}
 .rt td a small{display:block;font-weight:400;font-size:10px;color:var(--mute);line-height:1.1}
@@ -111,7 +111,7 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
   <div id="list"></div>
 </main>
 <script>
-const VER='31';
+const VER='32';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
@@ -180,11 +180,9 @@ function cardHtml(c){
   return h+'</div></div>'}
 let RECBY=null;
 function recOf(c){
-  if(!REC)return '';
-  if(!RECBY){RECBY={};for(const [sh,R] of Object.entries(REC.shapes)){if(!R.full)continue;
-    for(const T of R.tables)for(const [k,v] of Object.entries(T.cells))for(const e of v)for(const id of e.c){
-      const t=T.pre?T.pre+T.t+' · rest ':(T.t==='SOL'||T.t==='DIAG'?T.t+' ':'');RECBY[id]=t+k.replace('|','/')+(e.n?' · '+e.n:'')}}}
-  const r=RECBY[c.id];return r?`<div class="meta rec">Recognition: <b>${esc(r)}</b></div>`:''}
+  if(!REC||!REC.rc)return '';const v=REC.rc[c.id];if(!v)return '<div class="meta rec">Recognition: <i>not described yet</i></div>';
+  const tag={system:'',sheet:' <span class="tag">your sheet</span>',via:' <span class="tag">proposal</span>',twin:' <span class="tag">from AUF twin</span>'}[v[1]]||'';
+  return `<div class="meta rec">Recognition: <b>${esc(v[0])}</b>${tag}</div>`}
 function twinHtml(c){if(!REC)return '';const t=REC.tw[c.id];if(t==null)return '';
   if(t===c.id)return '<div class="meta">AUF twin: itself</div>';const o=BYID[t];
   return `<div class="meta">AUF twin (final U2): <a href="#" data-ids="${c.id},${t}">#${t} · ${o.o}</a></div>`}
@@ -196,6 +194,7 @@ draft:'DRAFT — layer patterns only, not yet a real system. Each side of a laye
 function recHtml(){
   if(!REC||st.sh.size!==1||st.ids)return '';
   const s=[...st.sh][0],R=REC.shapes[s];if(!R)return '';
+  if(!R.full)return listRec(s);
   let h=`<div class="recbox"><div class="rechead"><b>Recognition · ${s}</b> <span class="pill ${R.full?'ok':'dr'}">${R.full?'ready':'draft'}</span></div><div class="recnote">${R.sys?RECNOTE[R.sys]:(R.full?RECNOTE.full:RECNOTE.draft)}</div><div class="rectabs">`;
   for(const T of R.tables){
     h+=`<table class="rt"><caption>${T.pre||''}${T.t}${T.full&&T.pre?' · rows = layer with the s half-strip':''}</caption><tr><th></th>${T.cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
@@ -207,6 +206,14 @@ function recHtml(){
       h+='</tr>'});
     h+='</table>'}
   return h+'</div></div>'}
+function listRec(s){
+  const leg=(REC.leg&&REC.leg[s])||[];const g={};
+  DATA.filter(c=>c.s===s).forEach(c=>{const v=REC.rc[c.id];const k=v?v[0]:'(not described yet)';(g[k]=g[k]||[]).push(c)});
+  const ks=Object.keys(g).sort((a,b)=>Math.min(...g[a].map(c=>c.o))-Math.min(...g[b].map(c=>c.o))||a.localeCompare(b));
+  let h=`<div class="recbox"><div class="rechead"><b>Recognition · ${s}</b> <span class="pill dr">from your sheet / proposal</span></div>`+leg.map(t=>`<div class="recnote">${esc(t)}</div>`).join('');
+  h+='<table class="rt rl">'+ks.map(k=>{const cs=g[k].sort((a,b)=>a.o-b.o);const amb=cs.length>1&&new Set(cs.map(c=>c.o)).size>1;
+    return `<tr><th>${esc(k)}</th><td class="${amb?'amb':''}"><a href="#" data-ids="${cs.map(c=>c.id).join(',')}">${cs.map(c=>c.o).join(', ')}</a></td></tr>`}).join('')+'</table></div>';
+  return h}
 let RQ=null,obs=null;
 function render(){
   const L=filtered();
