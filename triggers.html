@@ -88,7 +88,7 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
 .tb[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .tb small{color:var(--mute)}
 .tabs[hidden]{display:none}
-.alg .tag.out{color:#c2410c;border-color:#c2410c}
+.crow{display:grid;grid-template-columns:auto 1fr;gap:4px 12px}.cols2{display:flex;flex-direction:column;gap:8px}.cols2 .col{border-top:1px solid var(--line);padding-top:6px}.cols2 .col:first-of-type{border-top:0;padding-top:0}.card.grp .algs{margin-top:2px}.pic svg{width:46px!important;height:98px!important}.alg .tag.out{color:#c2410c;border-color:#c2410c}
 </style>
 </head>
 <body>
@@ -114,11 +114,11 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
 </div>
 <main>
   <div class="stat" id="stat">Loading…</div>
-  <div class="stat legend">Subsets named like your sheet: corner QT, bad corners, bad edges (e.g. 3QT-2C2E), with the corner case (2c3). Each case: optimal triggers bold, opt+1 folded. <span class="tag out" style="font-size:11px;border:1px solid;border-radius:6px;padding:0 5px">leaves DR</span> = uses a quarter turn of R/L/F/B. <mark style="background:var(--mark);color:inherit">highlighted</mark> = what a variant does differently; <b>ends X</b> = the same trigger from another side, ending with X. Setup = a scramble from solved that gives the case.</div>
+  <div class="stat legend">Subsets named like your sheet: corner QT, bad corners, bad edges (e.g. 3QT-2C2E), with the corner case (2c3). Each case: optimal triggers bold, opt+1 folded. <span class="tag out" style="font-size:11px;border:1px solid;border-radius:6px;padding:0 5px">leaves DR</span> = uses a quarter turn of R/L/F/B. <mark style="background:var(--mark);color:inherit">highlighted</mark> = what a variant does differently; <b>ends X</b> = the same trigger from another side, ending with X. Picture: U on top, D below (seen from above, front at the bottom); black = piece off HTR (corner in the wrong tetrad, edge in the wrong slice). Cases are grouped by picture; cases with the same picture differ in parity (A / B / C). Triggers never start with U D or U D'. Setup = a scramble from solved that gives the case.</div>
   <div id="list"></div>
 </main>
 <script>
-const VER='35';
+const VER='38';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
@@ -150,6 +150,11 @@ function algHtml(a,w,under){
   if(w){const i=Math.max(0,w[0]),j=Math.max(i,w[1]);const T=under?'u':'mark';body=esc(t.slice(0,i).join(' '))+(i?' ':'')+`<${T}>`+esc(t.slice(i,j).join(' '))+`</${T}>`+(j<t.length?' ':'')+esc(t.slice(j).join(' '))}
   else body=esc(t.join(' '))||'(solved)';
   return (pre?`<span class="pre">${esc(pre)}</span> `:'')+body}
+function bwSvg(bw){
+  let s='<svg viewBox="0 0 30 64" aria-hidden="true" style="width:46px;height:98px">';
+  for(let k=0;k<2;k++){const y0=k*34;s+=`<rect x="0" y="${y0}" width="30" height="30" fill="#111"/>`;
+    for(let i=0;i<9;i++){const x=1.5+(i%3)*9.2,y=y0+1.5+(i/3|0)*9.2;s+=`<rect x="${x}" y="${y}" width="8" height="8" fill="${bw[k*9+i]==='1'?'#111':'#fff'}"/>`}}
+  return s+'</svg>'}
 const isDR=a=>a.split(' ').every(m=>'UD'.includes(m[0])||m.endsWith('2'));
 let DATA=null,BYID={};
 function lineHtml(x,o,cls){
@@ -164,13 +169,16 @@ function mainHtml(m,o,cid,mi){
   let h=lineHtml(m,o,'');
   if(vs.length)h+=`<details class="vd" data-c="${cid}" data-m="${mi}"${st.vx?' open':''}><summary>${vs.length} variant${vs.length>1?'s':''}</summary>${st.vx?vs.map(v=>lineHtml(v,o,'var')).join(''):''}</details>`;
   return h}
-function cardHtml(c){
+function caseCol(c){
   const ms=c.m.map((m,i)=>[m,i]).filter(([m])=>keep(m.a)||m.v.some(v=>keep(v.a)));
   const opt=ms.filter(([m])=>m.l===c.o),o1=ms.filter(([m])=>m.l!==c.o);
-  let h=`<div class="card"><div class="pic">${caseSvg(c.f)}</div><div><div class="meta"><b>${c.tab}</b> · ${c.lab} ${c.be}e · #${c.id} · optimal <b>${c.o==null?'> 10':c.o}</b>${c.o!=null?` · ${opt.length} trigger${opt.length!==1?'s':''}`:''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div></div><div class="algs">`;
+  let h=`<div class="col"><div class="crow"><div class="pic">${bwSvg(c.bw)}</div><div><div class="meta">${c.gn>1?`<b>${'ABC'[c.gi]}</b> · `:''}#${c.id} · optimal <b>${c.o==null?'> 10':c.o}</b>${c.o!=null?` · ${opt.length} trigger${opt.length!==1?'s':''}`:''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div><div class="algs">`;
   h+=opt.map(([m,i])=>mainHtml(m,c.o,c.id,i)).join('');
   if(o1.length)h+=`<details class="o1" data-c="${c.id}"${st.o1?' open':''}><summary>opt+1 (${o1.length})</summary>${st.o1?o1.map(([m,i])=>mainHtml(m,c.o,c.id,i)).join(''):''}</details>`;
-  return h+'</div></div>'}
+  return h+'</div></div></div></div>'}
+function groupHtml(cs){
+  const c0=cs[0];
+  return `<div class="card grp"><div class="cols2" style="grid-column:1/-1"><div class="meta"><b>${c0.tab}</b> · ${c0.lab} ${c0.be}e${c0.gn>1?` · ${c0.gn} cases with this picture (different parity)`:''}</div>${cs.map(caseCol).join('')}</div></div>`}
 function tabKey(t){const m=t.match(/(\d)QT-(\d)C(\d)E/);return m?[+m[1],+m[2],+m[3]]:[9,9,9]}
 const tabCmp=(a,b)=>{const x=tabKey(a),y=tabKey(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]};
 function eff(c){ // optimal length under the trigger-kind filter
@@ -179,18 +187,19 @@ function eff(c){ // optimal length under the trigger-kind filter
 function filtered(){return DATA.filter(c=>{const o=eff(c);if(o==null)return st.none&&(!st.tabs.size||st.tabs.has(c.tab));return o>=st.omin&&o<=st.omax&&(!st.tabs.size||st.tabs.has(c.tab))})}
 let RQ=null,obs=null;
 function render(){
-  const cs=filtered().sort((a,b)=>tabCmp(a.tab,b.tab)||a.lab.localeCompare(b.lab)||((a.o??99)-(b.o??99))||a.id-b.id);
-  $('stat').textContent=`${cs.length} of ${DATA.length} cases`;
-  const list=$('list');list.innerHTML=cs.length?'':'<div class="empty">No cases match.</div>';
-  const cnt={};cs.forEach(c=>cnt[c.tab]=(cnt[c.tab]||0)+1);
-  RQ={cs,i:0,key:undefined,box:null,cnt};if(obs)obs.disconnect();more()}
+  const cs=filtered();const gs={};cs.forEach(c=>(gs[c.g]=gs[c.g]||[]).push(c));
+  const G=Object.values(gs).map(a=>a.sort((x,y)=>x.gi-y.gi)).sort((a,b)=>tabCmp(a[0].tab,b[0].tab)||a[0].lab.localeCompare(b[0].lab)||((a[0].o??99)-(b[0].o??99))||a[0].g-b[0].g);
+  $('stat').textContent=`${cs.length} of ${DATA.length} cases · ${G.length} pictures`;
+  const list=$('list');list.innerHTML=G.length?'':'<div class="empty">No cases match.</div>';
+  const cnt={};G.forEach(g=>cnt[g[0].tab]=(cnt[g[0].tab]||0)+1);
+  RQ={G,i:0,key:undefined,box:null,cnt};if(obs)obs.disconnect();more()}
 function more(){
-  if(!RQ)return;const {cs}=RQ;const list=$('list');let n=0;const step=st.vx||st.o1?12:40;
-  while(RQ.i<cs.length&&n<step){const c=cs[RQ.i++];n++;
-    if(c.tab!==RQ.key){RQ.key=c.tab;const sec=document.createElement('section');sec.innerHTML=`<h2>${c.tab} <small>${RQ.cnt[c.tab]} cases</small></h2>`;RQ.box=document.createElement('div');RQ.box.className='cards';sec.appendChild(RQ.box);list.appendChild(sec)}
-    RQ.box.insertAdjacentHTML('beforeend',cardHtml(c))}
+  if(!RQ)return;const {G}=RQ;const list=$('list');let n=0;const step=st.vx||st.o1?10:30;
+  while(RQ.i<G.length&&n<step){const g=G[RQ.i++];n++;const t=g[0].tab;
+    if(t!==RQ.key){RQ.key=t;const sec=document.createElement('section');sec.innerHTML=`<h2>${t} <small>${RQ.cnt[t]} pictures</small></h2>`;RQ.box=document.createElement('div');RQ.box.className='cards';sec.appendChild(RQ.box);list.appendChild(sec)}
+    RQ.box.insertAdjacentHTML('beforeend',groupHtml(g))}
   let sen=$('sentinel');if(sen)sen.remove();
-  if(RQ.i<cs.length){sen=document.createElement('div');sen.id='sentinel';sen.style.height='1px';list.appendChild(sen);
+  if(RQ.i<G.length){sen=document.createElement('div');sen.id='sentinel';sen.style.height='1px';list.appendChild(sen);
     obs=obs||new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))requestAnimationFrame(more)},{rootMargin:'1200px'});obs.disconnect();obs.observe(sen)}}
 $('list').addEventListener('toggle',e=>{const d=e.target;if(!d.open||d.querySelector('.alg'))return;const c=BYID[d.dataset.c];if(!c)return;
   if(d.classList.contains('o1'))d.insertAdjacentHTML('beforeend',c.m.map((m,i)=>[m,i]).filter(([m])=>m.l!==c.o&&(keep(m.a)||m.v.some(v=>keep(v.a)))).map(([m,i])=>mainHtml(m,c.o,c.id,i)).join(''));
