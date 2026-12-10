@@ -105,6 +105,7 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
 <section class="filters" id="filters" aria-label="Filters">
   <div class="f"><label for="omin">Optimal</label><select id="omin"></select><span>–</span><select id="omax" aria-label="Max optimal"></select></div>
   <div class="f"><label for="kind">Triggers</label><select id="kind"><option value="all">all</option><option value="dr">only inside DR</option><option value="out">leaving DR</option></select></div>
+  <label class="f chk" title="In 2QT and 3QT cases: only triggers with exactly 2 / 3 quarter turns, plus triggers that start with R/L/F/B"><input type="checkbox" id="qtOnly"> Only 2QT/3QT triggers</label>
   <label class="f chk"><input type="checkbox" id="showO1"> Show opt+1</label>
   <label class="f chk"><input type="checkbox" id="showVar"> Expand variants</label>
   <label class="f chk"><input type="checkbox" id="showNone"> Cases over 10</label>
@@ -118,13 +119,13 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
   <div id="list"></div>
 </main>
 <script>
-const VER='39';
+const VER='40';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
 const store={get(k,d){try{const v=localStorage.getItem('drh.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('drh.'+k,JSON.stringify(v))}catch(e){}}};
-const st={omin:store.get('omin',0),omax:store.get('omax',10),kind:store.get('kind','all'),o1:store.get('o1',false),vx:store.get('vx',false),none:store.get('none',false),tabs:new Set(store.get('tabs',[]))};
-function save(){for(const k of ['omin','omax','kind','o1','vx','none'])store.set(k,st[k]);store.set('tabs',[...st.tabs])}
+const st={omin:store.get('omin',0),omax:store.get('omax',10),kind:store.get('kind','all'),o1:store.get('o1',false),vx:store.get('vx',false),none:store.get('none',false),qt:store.get('qt',false),tabs:new Set(store.get('tabs',[]))};
+function save(){for(const k of ['omin','omax','kind','o1','vx','none','qt'])store.set(k,st[k]);store.set('tabs',[...st.tabs])}
 (function(){const t=store.get('theme','light');document.documentElement.dataset.theme=t;$('themebtn').textContent=t==='dark'?'Light':'Dark';
 $('themebtn').onclick=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;store.set('theme',n);$('themebtn').textContent=n==='dark'?'Light':'Dark'}})();
 $('filtbtn').onclick=()=>{const o=$('top').classList.toggle('open');$('filtbtn').setAttribute('aria-expanded',o)};
@@ -169,21 +170,23 @@ function mainHtml(m,o,cid,mi){
   let h=lineHtml(m,o,'');
   if(vs.length)h+=`<details class="vd" data-c="${cid}" data-m="${mi}"${st.vx?' open':''}><summary>${vs.length} variant${vs.length>1?'s':''}</summary>${st.vx?vs.map(v=>lineHtml(v,o,'var')).join(''):''}</details>`;
   return h}
+const outStart=a=>{const f=a.split(' ')[0];return 'RLFB'.includes(f[0])&&!f.endsWith('2')};
+function mainsOf(c){if(st.qt&&c.q)return [...c.q,...c.m.filter(m=>outStart(m.a))].sort((a,b)=>a.l-b.l);return c.m}
+function optOf(c){const L=mainsOf(c).flatMap(m=>[m,...m.v]).filter(x=>keep(x.a)).map(x=>x.l);return L.length?Math.min(...L):null}
 function caseCol(c){
-  const ms=c.m.map((m,i)=>[m,i]).filter(([m])=>keep(m.a)||m.v.some(v=>keep(v.a)));
-  const opt=ms.filter(([m])=>m.l===c.o),o1=ms.filter(([m])=>m.l!==c.o);
-  let h=`<div class="col"><div class="crow"><div class="pic">${bwSvg(c.bw)}</div><div><div class="meta">${c.gn>1?`<b>${'ABC'[c.gi]}</b> · `:''}#${c.id} · optimal <b>${c.o==null?'> 10':c.o}</b>${c.o!=null?` · ${opt.length} trigger${opt.length!==1?'s':''}`:''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div><div class="algs">`;
-  h+=opt.map(([m,i])=>mainHtml(m,c.o,c.id,i)).join('');
-  if(o1.length)h+=`<details class="o1" data-c="${c.id}"${st.o1?' open':''}><summary>opt+1 (${o1.length})</summary>${st.o1?o1.map(([m,i])=>mainHtml(m,c.o,c.id,i)).join(''):''}</details>`;
+  const MS=mainsOf(c),O=optOf(c);
+  const ms=MS.map((m,i)=>[m,i]).filter(([m])=>keep(m.a)||m.v.some(v=>keep(v.a)));
+  const opt=ms.filter(([m])=>m.l===O),o1=ms.filter(([m])=>m.l!==O);
+  let h=`<div class="col"><div class="crow"><div class="pic">${bwSvg(c.bw)}</div><div><div class="meta">${c.gn>1?`<b>${'ABC'[c.gi]}</b> · `:''}#${c.id} · optimal <b>${O==null?(st.qt&&c.q?'none ≤ 10':'> 10'):O}</b>${O!=null?` · ${opt.length} trigger${opt.length!==1?'s':''}`:''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div><div class="algs">`;
+  h+=opt.map(([m,i])=>mainHtml(m,O,c.id,i)).join('');
+  if(o1.length)h+=`<details class="o1" data-c="${c.id}" open><summary>opt+1 (${o1.length})</summary>${o1.map(([m,i])=>mainHtml(m,O,c.id,i)).join('')}</details>`.replace(' open>',st.o1?' open>':'>');
   return h+'</div></div></div></div>'}
 function groupHtml(cs){
   const c0=cs[0];
   return `<div class="card grp"><div class="cols2" style="grid-column:1/-1"><div class="meta"><b>${c0.tab}</b> · ${c0.lab} ${c0.be}e${c0.gn>1?` · ${c0.gn} cases with this picture (different parity)`:''}</div>${cs.map(caseCol).join('')}</div></div>`}
 function tabKey(t){const m=t.match(/(\d)QT-(\d)C(\d)E/);return m?[+m[1],+m[2],+m[3]]:[9,9,9]}
 const tabCmp=(a,b)=>{const x=tabKey(a),y=tabKey(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]};
-function eff(c){ // optimal length under the trigger-kind filter
-  if(st.kind==='all')return c.o;
-  const ls=c.m.flatMap(m=>[m,...m.v]).filter(x=>keep(x.a)).map(x=>x.l);return ls.length?Math.min(...ls):null}
+function eff(c){return optOf(c)}
 function filtered(){return DATA.filter(c=>{const o=eff(c);if(o==null)return st.none&&(!st.tabs.size||st.tabs.has(c.tab));return o>=st.omin&&o<=st.omax&&(!st.tabs.size||st.tabs.has(c.tab))})}
 let RQ=null,obs=null;
 function render(){
@@ -202,8 +205,8 @@ function more(){
   if(RQ.i<G.length){sen=document.createElement('div');sen.id='sentinel';sen.style.height='1px';list.appendChild(sen);
     obs=obs||new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))requestAnimationFrame(more)},{rootMargin:'1200px'});obs.disconnect();obs.observe(sen)}}
 $('list').addEventListener('toggle',e=>{const d=e.target;if(!d.open||d.querySelector('.alg'))return;const c=BYID[d.dataset.c];if(!c)return;
-  if(d.classList.contains('o1'))d.insertAdjacentHTML('beforeend',c.m.map((m,i)=>[m,i]).filter(([m])=>m.l!==c.o&&(keep(m.a)||m.v.some(v=>keep(v.a)))).map(([m,i])=>mainHtml(m,c.o,c.id,i)).join(''));
-  else{const m=c.m[+d.dataset.m];d.insertAdjacentHTML('beforeend',m.v.filter(v=>keep(v.a)).map(v=>lineHtml(v,c.o,'var')).join(''))}},true);
+  if(d.classList.contains('o1'))return;
+  else{const m=mainsOf(c)[+d.dataset.m];d.insertAdjacentHTML('beforeend',m.v.filter(v=>keep(v.a)).map(v=>lineHtml(v,optOf(c),'var')).join(''))}},true);
 function tabsUI(){const by={};DATA.forEach(c=>by[c.tab]=(by[c.tab]||0)+1);
   $('tabs').innerHTML=Object.keys(by).sort(tabCmp).map(t=>`<button class="tb" data-t="${t}" aria-pressed="${st.tabs.has(t)}">${t} <small>${by[t]}</small></button>`).join('');
   $('tabs').onclick=e=>{const b=e.target.closest('.tb');if(!b)return;const t=b.dataset.t;st.tabs.has(t)?st.tabs.delete(t):st.tabs.add(t);b.setAttribute('aria-pressed',st.tabs.has(t));changed()}}
@@ -215,6 +218,7 @@ function controls(){for(let i=0;i<=10;i++){$('omin').add(new Option(i,i));$('oma
   $('omin').onchange=()=>{st.omin=+$('omin').value;if(st.omax<st.omin){st.omax=st.omin;$('omax').value=st.omax}changed()};
   $('omax').onchange=()=>{st.omax=+$('omax').value;if(st.omin>st.omax){st.omin=st.omax;$('omin').value=st.omin}changed()};
   $('kind').onchange=()=>{st.kind=$('kind').value;changed()};
+  $('qtOnly').checked=st.qt;$('qtOnly').onchange=()=>{st.qt=$('qtOnly').checked;changed()};
   $('showO1').onchange=()=>{st.o1=$('showO1').checked;save();render()};
   $('showVar').onchange=()=>{st.vx=$('showVar').checked;save();render()};
   $('showNone').onchange=()=>{st.none=$('showNone').checked;changed()};

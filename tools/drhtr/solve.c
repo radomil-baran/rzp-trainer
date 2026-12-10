@@ -22,12 +22,13 @@ int ecoord(int*lab,int*eo){ /* rank E positions among 12, then M among remaining
   return ((r1*70)+r2)*2048+o;
 }
 long ESZ=495L*70*2048;
-int DRONLY=0; int path[32]; long long nodes; FILE*out; int curcase; int maxsol=5000; int cnt[32];
+int DRONLY=0; int QTMAX=99; int path[32]; long long nodes; FILE*out; int curcase; int maxsol=5000; int cnt[32];
 int goal(int cpi,int coi,int*lab,int*eo){ if(!isG[cpi]||coi) return 0; for(int i=0;i<12;i++){ if(eo[i]) return 0; int want=(i>=8)?2:((i&1)?1:0); if(lab[i]!=want) return 0;} return 1; }
 static inline int ishalf(int m){return m%3==2;}
-void dfs(int cpi,int coi,int*lab,int*eo,int depth,int left,int pf,int lastblk_half){
+void dfs(int cpi,int coi,int*lab,int*eo,int depth,int left,int pf,int lastblk_half,int q){
+  if(q>QTMAX) return;
   nodes++;
-  if(left==0){ if(goal(cpi,coi,lab,eo) && !lastblk_half){ if(cnt[depth]<maxsol){fprintf(out,"%d %d",curcase,depth);for(int i=0;i<depth;i++)fprintf(out," %s",MN[path[i]]);fprintf(out,"\n");} cnt[depth]++; } return; }
+  if(left==0){ if(goal(cpi,coi,lab,eo) && !lastblk_half && (QTMAX==99||q==QTMAX)){ if(cnt[depth]<maxsol){fprintf(out,"%d %d",curcase,depth);for(int i=0;i<depth;i++)fprintf(out," %s",MN[path[i]]);fprintf(out,"\n");} cnt[depth]++; } return; }
   if(depth>0 && goal(cpi,coi,lab,eo)) return; /* passed through HTR */
   int h=CT[cpi*2187+coi]; int e=ET[ecoord(lab,eo)]; if(e>h)h=e; if(h>left) return;
   for(int m=0;m<18;m++){ int f=m/3; if(pf>=0&&(f==pf||(f==(pf+3)%6&&f<pf)))continue;
@@ -37,7 +38,7 @@ void dfs(int cpi,int coi,int*lab,int*eo,int depth,int left,int pf,int lastblk_ha
     if(depth==1 && pf>=0 && f==(pf+3)%6 && ishalf(m)) continue;
     int nl[12],ne[12]; for(int i=0;i<12;i++){ int src=Mep[m][i]; nl[i]=lab[src]; ne[i]=eo[src]^Meo[m][i]; }
     int lbh = (pf>=0 && (f==pf || f==(pf+3)%6)) ? (lastblk_half||ishalf(m)) : ishalf(m);
-    path[depth]=m; dfs(cpm[cpi][m],com[coi][m],nl,ne,depth+1,left-1,f,lbh); }
+    path[depth]=m; dfs(cpm[cpi][m],com[coi][m],nl,ne,depth+1,left-1,f,lbh,q+!ishalf(m)); }
 }
 int main(){
   for(int n=0;n<13;n++)for(int k=0;k<13;k++)Cn[n][k]=(k==0)?1:(n==0?0:0);
@@ -67,13 +68,14 @@ int main(){
   f=fopen("cases.txt","r");int n;fscanf(f,"%d",&n);out=fopen("sols.txt","w");
   int from=0,to=n; char*e1=getenv("FROM"),*e2=getenv("TO");if(e1)from=atoi(e1);if(e2)to=atoi(e2);
   if(getenv("DRONLY")) DRONLY=1;
+  if(getenv("QTMAX")) QTMAX=atoi(getenv("QTMAX"));
   int maxd=10; char*e3=getenv("MAXD"); if(e3) maxd=atoi(e3);
   for(int c=0;c<n;c++){int cp[8],ep[12];for(int i=0;i<8;i++)fscanf(f,"%d",&cp[i]);for(int i=0;i<12;i++)fscanf(f,"%d",&ep[i]);
     if(c<from||c>=to)continue;
     int lab[12],eo[12]={0}; for(int i=0;i<12;i++) lab[i]=lab_of_piece(ep[i]);
     int cpi=rankp(cp); curcase=c; memset(cnt,0,sizeof cnt); nodes=0;
     int extra=2; char*e4=getenv("EXTRA"); if(e4) extra=atoi(e4); int first=-1;
-    for(int d=0;d<=maxd;d++){ if(first>=0 && d>first+extra) break; dfs(cpi,0,lab,eo,0,d,-1,0); if(first<0 && cnt[d]>0) first=d; }
+    for(int d=0;d<=maxd;d++){ if(first>=0 && d>first+extra) break; dfs(cpi,0,lab,eo,0,d,-1,0,0); if(first<0 && cnt[d]>0) first=d; }
     fprintf(stderr,"case %d:",c); for(int d=0;d<=maxd;d++) fprintf(stderr," %d",cnt[d]); fprintf(stderr," nodes %lld\n",nodes);
     fflush(out);
   }
