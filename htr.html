@@ -111,7 +111,7 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
   <div id="list"></div>
 </main>
 <script>
-const VER='28';
+const VER='29';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
@@ -174,10 +174,17 @@ function varsHtml(m,o){return m.v.map(v=>lineHtml(v,o,'var')).join('')}
 function o1Html(c){return c.m.map((m,i)=>[m,i]).filter(([m])=>m.l!==c.o).map(([m,i])=>mainHtml(m,c.o,c.id,i)).join('')}
 function cardHtml(c){
   const opt=c.m.filter(m=>m.l===c.o),n1=c.m.length-opt.length;
-  let h=`<div class="card"><div class="pic">${caseSvg(c.f)}</div><div><div class="meta"><b>${c.s}</b> · #${c.id} · optimal <b>${c.o}</b> · ${opt.length} alg${opt.length>1?'s':''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div>${twinHtml(c)}</div><div class="algs">`;
+  let h=`<div class="card"><div class="pic">${caseSvg(c.f)}</div><div><div class="meta"><b>${c.s}</b> · #${c.id} · optimal <b>${c.o}</b> · ${opt.length} alg${opt.length>1?'s':''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div>${recOf(c)}${twinHtml(c)}</div><div class="algs">`;
   h+=c.m.map((m,i)=>m.l===c.o?mainHtml(m,c.o,c.id,i):'').join('');
   if(n1)h+=`<details class="o1" data-c="${c.id}"${st.o1?' open':''}><summary>opt+1 (${n1})</summary>${st.o1?o1Html(c):''}</details>`;
   return h+'</div></div>'}
+let RECBY=null;
+function recOf(c){
+  if(!REC)return '';
+  if(!RECBY){RECBY={};for(const [sh,R] of Object.entries(REC.shapes)){if(!R.full)continue;
+    for(const T of R.tables)for(const [k,v] of Object.entries(T.cells))for(const e of v)for(const id of e.c){
+      const t=T.t==='SOL'||T.t==='DIAG'?T.t+' ':'';RECBY[id]=t+k.replace('|','/')+(e.n?' · '+e.n:'')}}}
+  const r=RECBY[c.id];return r?`<div class="meta rec">Recognition: <b>${esc(r)}</b></div>`:''}
 function twinHtml(c){if(!REC)return '';const t=REC.tw[c.id];if(t==null)return '';
   if(t===c.id)return '<div class="meta">AUF twin: itself</div>';const o=BYID[t];
   return `<div class="meta">AUF twin (final U2): <a href="#" data-ids="${c.id},${t}">#${t} · ${o.o}</a></div>`}
