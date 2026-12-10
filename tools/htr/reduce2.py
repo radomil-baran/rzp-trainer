@@ -28,16 +28,23 @@ def groups_of(v):
     def rot(mv,k):
         for _ in range(k): mv=app(mv,'y')
         return mv
+    def swaps(t,i):
+        # all sequences obtained by swapping any subset of U/D moves at positions >= i (suffix rotated after each swap)
+        while i<len(t) and t[i][0] not in 'UD': i+=1
+        if i>=len(t): yield t; return
+        m=t[i]
+        yield from swaps(t,i+1)
+        of='D' if m[0]=='U' else 'U'
+        if m.endswith('2'): cands=[(of+'2',2)]
+        else: cands=[(of+m[1:],1),(of+m[1:],3),(of+inv_dir(m)[1:],1),(of+inv_dir(m)[1:],3)]
+        for nm,k in cands:
+            yield from swaps(t[:i]+[nm]+rot(t[i+1:],k),i+1)
     for p,a in list(keyset):
         t=PT[p]+a.split()
-        for i,m in enumerate(t):
-            if m[0] not in 'UD': continue
-            of='D' if m[0]=='U' else 'U'
-            if m.endswith('2'): cands=[(of+'2',2)]
-            else: cands=[(of+m[1:],1),(of+m[1:],3),(of+inv_dir(m)[1:],1),(of+inv_dir(m)[1:],3)]
-            for nm,k in cands:
-                q=norm(0,t[:i]+[nm]+rot(t[i+1:],k))
-                if q in par: par[f(q)]=f((p,a))
+        if sum(1 for m in t if m[0] in 'UD')>7: continue
+        for u in swaps(t,0):
+            q=norm(0,u)
+            if q in par and q!=(p,a): par[f(q)]=f((p,a))
     g=collections.defaultdict(list)
     for k in keyset: g[f(k)].append(k)
     L={(p,a):l for p,a,l in items}
@@ -56,7 +63,7 @@ def sig(a):
     ax=AX[t[-1][0]]; blk=[]
     for m in reversed(t):
         if AX[m[0]]!=ax: break
-        blk.append(m)
+        blk.append(m.replace('D','U') if ax==0 else m)   # U/D endings are slice variants of each other
     return tuple(sorted(blk))
 def sigtxt(a):
     t=a.split(); ax=AX[t[-1][0]]; blk=[]
