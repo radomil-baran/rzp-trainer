@@ -48,10 +48,11 @@ grp=collections.defaultdict(list)
 for i,(u,d,pr,f) in K.items(): grp[(u,d,pr)].append(i)
 for (u,d,pr),ids in grp.items():
     assert len(ids)==2
-    a,b=sorted(ids,key=lambda i:(O[i],i)); tw_=twin(a,b) or twin(b,a)
+    a,b=sorted(ids,key=lambda i:(O[i],i))
+    TWS=json.load(open('/home/claude/rzp-trainer/data/htr_rec.json'))['tw']
+    assert TWS[str(a)]==b and TWS[str(b)]==a
     for i in ids:
-        f=K[i][3]; n=f
-        if tw_: n+=f" · = #{a if i==b else b} + {tw_} at the end" if i==b else ''
+        f=K[i][3]; n=f"{f} · AUF twin of #{a if i==b else b}"
         cells[ROW[(u,d)]+'|'+pr].append({'n':n,'c':[i]})
         rc[str(i)]=[f"{ROW[(u,d)]} · pairs {pr} · {f}",'system']
 tab={'full':True,'sys':'sq18','tables':[{'t':'squares UFR / DFR × pairs UBL+UL / DBL+DL','rows':rows,'cols':cols,'cells':dict(cells)}]}
