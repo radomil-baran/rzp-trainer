@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DR → HTR triggers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Same voice as cases.html: a quiet, dense case sheet. One card per HTR case, grouped by shape. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#141615);--card:light-dark(#fff,#1d201e);--ink:light-dark(#151816,#e9ece9);--mute:light-dark(#6a716c,#98a09a);--line:light-dark(#dfe3df,#2e332f);--acc:light-dark(#0f7a4a,#3fcf8e);--accink:light-dark(#fff,#08140e);--mark:light-dark(#fde68a,#6b5a12);--home:light-dark(#151816,#e9ece9);--away:light-dark(#fff,#1d201e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.mono,.alg{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button,select,input{font:inherit;color:inherit}
+a{color:var(--acc)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:18px;margin:0;font-weight:600}
+.grow{flex:1}
+.icon{border:1px solid var(--line);background:none;border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;color:var(--ink)}
+select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:2px 8px;min-height:34px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--card)}
+.f{display:flex;align-items:center;gap:8px;font-size:14px}
+.f>label,.f>span.l{color:var(--mute)}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:13px;text-decoration:underline;padding:4px}
+.top{position:sticky;top:0;z-index:20;box-shadow:0 1px 0 var(--line)}
+#filtbtn{display:none}
+.gal[hidden]{display:none}.gal{display:flex;flex-direction:column;gap:6px;width:100%;max-height:34vh;overflow-y:auto}
+.galrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.galnote{font-size:12px;color:var(--mute)}.galrow b{width:1.4em;color:var(--mute);font-weight:600}
+.sh{display:inline-flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 5px 2px;cursor:pointer;font-size:12px;line-height:1.1}
+.sh[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.sh svg{width:44px;height:22px}
+.sh small{color:var(--mute);font-size:10px}
+main{padding:10px max(4vw,14px) 60vh}
+.legend{font-size:12px;margin-top:-6px}.stat{color:var(--mute);font-size:14px;margin:4px 0 10px}
+h2{font-size:16px;margin:22px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2 svg{width:56px;height:28px}
+h2 small{color:var(--mute);font-weight:400;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;content-visibility:auto;contain-intrinsic-size:auto 220px}
+.pic svg{width:150px;height:76px;display:block}
+.meta{font-size:13px;color:var(--mute)}
+.meta b{color:var(--ink)}
+.setup{font-size:12px;color:var(--mute);word-break:break-word}
+.algs{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.alg{font-size:14px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.alg .n{color:var(--mute);font-size:12px;width:1.6em;text-align:right;flex:none}
+.alg.opt .t{font-weight:600}
+.alg .pre{color:var(--mute)}
+.alg u{text-decoration:underline dotted var(--acc) 2px;text-underline-offset:4px}.alg mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+.meta .tag,.alg .tag{font-family:"IBM Plex Sans",sans-serif;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+.alg .tag.end{color:var(--acc);border-color:var(--acc)}
+.var{margin-left:2.2em;font-size:13px}
+.var .t{font-weight:400}
+details>summary{cursor:pointer;color:var(--mute);font-size:12px;list-style:none;padding:2px 0}
+details>summary::before{content:"▸ "}
+details[open]>summary::before{content:"▾ "}
+details.vd{margin-left:2.2em}
+.recbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 14px}
+.rechead{display:flex;gap:8px;align-items:center}.pill{font-size:11px;border-radius:6px;padding:0 6px;border:1px solid}.pill.ok{color:var(--acc);border-color:var(--acc)}.pill.dr{color:#c2410c;border-color:#c2410c}
+.recnote{font-size:12px;color:var(--mute);margin:4px 0 8px}
+.rectabs{display:flex;flex-wrap:wrap;gap:14px;overflow-x:auto}
+table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:left;font-weight:600;font-size:12px;color:var(--mute);padding-bottom:2px}
+.rt th,.rt td{border:1px solid var(--line);padding:3px 6px;text-align:center;vertical-align:top}
+.rt.rl th{text-align:left;font-family:"IBM Plex Sans",sans-serif;font-weight:400}.rt.rl td a{display:inline}.rt th{font-family:"IBM Plex Mono",monospace;font-weight:600;background:var(--bg)}
+.rt td.lo{background:var(--bg)}.rt td.amb{background:light-dark(#fff1e6,#3a2a1c)}
+.rt td a{display:block;text-decoration:none;color:var(--ink);font-weight:600;padding:1px 0}
+.rt td a small{display:block;font-weight:400;font-size:10px;color:var(--mute);line-height:1.1}
+.empty{color:var(--mute);padding:30px 0}
+@media (max-width:700px){
+  header{padding:8px 12px;gap:8px}
+  header h1{font-size:16px}
+  .hm{display:none}
+  #filtbtn{display:inline-flex}
+  .filters{display:none;max-height:70vh;overflow-y:auto}
+  .top.open .filters{display:flex}
+  main{padding:8px 8px 60vh}
+  .card{padding:8px 10px;gap:4px 8px}
+  .pic svg{width:124px;height:63px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.tabs{display:flex;flex-wrap:wrap;gap:5px;width:100%;max-height:30vh;overflow-y:auto}
+.tb{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:3px 7px;cursor:pointer;font:12px "IBM Plex Mono",monospace}
+.tb[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.tb small{color:var(--mute)}
+.tabs[hidden]{display:none}
+.alg .tag.out{color:#c2410c;border-color:#c2410c}
+</style>
+</head>
+<body>
+<div class="top" id="top">
+<header>
+  <h1>DR<span class="hm"> → HTR</span></h1>
+  <a class="icon" href=".">Trainer</a>
+  <a class="icon" href="cases.html">RZP</a>
+  <a class="icon" href="htr.html">HTR</a>
+  <div class="grow"></div>
+  <button class="icon" id="filtbtn" aria-expanded="false" aria-controls="filters">Filters</button>
+  <button class="icon" id="themebtn" title="Light / dark">Dark</button>
+</header>
+<section class="filters" id="filters" aria-label="Filters">
+  <div class="f"><label for="omin">Optimal</label><select id="omin"></select><span>–</span><select id="omax" aria-label="Max optimal"></select></div>
+  <div class="f"><label for="kind">Triggers</label><select id="kind"><option value="all">all</option><option value="dr">only inside DR</option><option value="out">leaving DR</option></select></div>
+  <label class="f chk"><input type="checkbox" id="showO1"> Show opt+1</label>
+  <label class="f chk"><input type="checkbox" id="showVar"> Expand variants</label>
+  <label class="f chk"><input type="checkbox" id="showNone"> Cases over 10</label>
+  <div class="f"><button class="icon" id="tabbtn" aria-expanded="false" aria-controls="tabs">Subsets ▾</button><span id="tabsel" class="mono" style="font-size:13px">all</span><button class="x" id="clearT" hidden>clear</button></div>
+  <div class="tabs" id="tabs" hidden></div>
+</section>
+</div>
+<main>
+  <div class="stat" id="stat">Loading…</div>
+  <div class="stat legend">Subsets named like your sheet: corner QT, bad corners, bad edges (e.g. 3QT-2C2E), with the corner case (2c3). Each case: optimal triggers bold, opt+1 folded. <span class="tag out" style="font-size:11px;border:1px solid;border-radius:6px;padding:0 5px">leaves DR</span> = uses a quarter turn of R/L/F/B. <mark style="background:var(--mark);color:inherit">highlighted</mark> = what a variant does differently; <b>ends X</b> = the same trigger from another side, ending with X. Setup = a scramble from solved that gives the case.</div>
+  <div id="list"></div>
+</main>
+<script>
+const VER='35';
+const $=id=>document.getElementById(id);
+const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
+const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
+const store={get(k,d){try{const v=localStorage.getItem('drh.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('drh.'+k,JSON.stringify(v))}catch(e){}}};
+const st={omin:store.get('omin',0),omax:store.get('omax',10),kind:store.get('kind','all'),o1:store.get('o1',false),vx:store.get('vx',false),none:store.get('none',false),tabs:new Set(store.get('tabs',[]))};
+function save(){for(const k of ['omin','omax','kind','o1','vx','none'])store.set(k,st[k]);store.set('tabs',[...st.tabs])}
+(function(){const t=store.get('theme','light');document.documentElement.dataset.theme=t;$('themebtn').textContent=t==='dark'?'Light':'Dark';
+$('themebtn').onclick=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;store.set('theme',n);$('themebtn').textContent=n==='dark'?'Light':'Dark'}})();
+$('filtbtn').onclick=()=>{const o=$('top').classList.toggle('open');$('filtbtn').setAttribute('aria-expanded',o)};
+function caseSvg(f){
+  const g={};const U=f.slice(0,9),D=f.slice(9,18);
+  for(let i=0;i<9;i++){g['U'+(i+1)]=U[i];g['D'+(i+1)]=D[i]}
+  SIDE.forEach((n,i)=>g[n]=f[18+i]);
+  const c=10,o=c*.32;let s='<svg viewBox="0 0 '+(2*(3*c+2*o)+8)+' '+(3*c+2*o)+'" aria-hidden="true">';
+  const sq=(x,y,w,h,k)=>{s+=`<rect x="${x+.4}" y="${y+.4}" width="${w-.8}" height="${h-.8}" rx="1.2" fill="${COL[k]||'#888'}" stroke="#222" stroke-width=".5"/>`};
+  const net=(ox,face,top,left,right,bot)=>{
+    for(let r=0;r<3;r++)for(let q=0;q<3;q++)sq(ox+o+q*c,o+r*c,c,c,g[face[r*3+q]]);
+    top.forEach((n,i)=>sq(ox+o+i*c,0,c,o,g[n]));bot.forEach((n,i)=>sq(ox+o+i*c,o+3*c,c,o,g[n]));
+    left.forEach((n,i)=>sq(ox,o+i*c,o,c,g[n]));right.forEach((n,i)=>sq(ox+o+3*c,o+i*c,o,c,g[n]))};
+  net(0,['U1','U2','U3','U4','U5','U6','U7','U8','U9'],['B3','B2','B1'],['L1','L2','L3'],['R3','R2','R1'],['F1','F2','F3']);
+  g.U5='U';g.D5='D';
+  net(3*c+2*o+8,['D7','D8','D9','D4','D5','D6','D1','D2','D3'],['B9','B8','B7'],['L7','L8','L9'],['R9','R8','R7'],['F7','F8','F9']);
+  return s+'</svg>'}
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function algHtml(a,w,under){
+  let t=a?a.split(' '):[];let pre='';
+  if(t.length&&t[0].startsWith('(')){let k=0;while(!t[k].endsWith(')'))k++;pre=t.slice(0,k+1).join(' ');t=t.slice(k+1);if(w){w=[w[0]-1,w[1]-1]}}
+  let body;
+  if(w){const i=Math.max(0,w[0]),j=Math.max(i,w[1]);const T=under?'u':'mark';body=esc(t.slice(0,i).join(' '))+(i?' ':'')+`<${T}>`+esc(t.slice(i,j).join(' '))+`</${T}>`+(j<t.length?' ':'')+esc(t.slice(j).join(' '))}
+  else body=esc(t.join(' '))||'(solved)';
+  return (pre?`<span class="pre">${esc(pre)}</span> `:'')+body}
+const isDR=a=>a.split(' ').every(m=>'UD'.includes(m[0])||m.endsWith('2'));
+let DATA=null,BYID={};
+function lineHtml(x,o,cls){
+  let tag='';
+  if(x.e)tag+=` <span class="tag end">ends ${esc(x.e)}</span>`;
+  else if(x.w&&x.w[1]>=x.a.split(' ').length)tag+=' <span class="tag end">changes the ending</span>';
+  if(!isDR(x.a))tag+=' <span class="tag out">leaves DR</span>';
+  return `<div class="alg ${cls}${x.l===o?' opt':''}"><span class="n">${x.l}</span><span class="t">${algHtml(x.a,x.w||null)}</span>${tag}</div>`}
+function keep(a){return st.kind==='all'||(st.kind==='dr')===isDR(a)}
+function mainHtml(m,o,cid,mi){
+  const vs=m.v.filter(v=>keep(v.a));
+  let h=lineHtml(m,o,'');
+  if(vs.length)h+=`<details class="vd" data-c="${cid}" data-m="${mi}"${st.vx?' open':''}><summary>${vs.length} variant${vs.length>1?'s':''}</summary>${st.vx?vs.map(v=>lineHtml(v,o,'var')).join(''):''}</details>`;
+  return h}
+function cardHtml(c){
+  const ms=c.m.map((m,i)=>[m,i]).filter(([m])=>keep(m.a)||m.v.some(v=>keep(v.a)));
+  const opt=ms.filter(([m])=>m.l===c.o),o1=ms.filter(([m])=>m.l!==c.o);
+  let h=`<div class="card"><div class="pic">${caseSvg(c.f)}</div><div><div class="meta"><b>${c.tab}</b> · ${c.lab} ${c.be}e · #${c.id} · optimal <b>${c.o==null?'> 10':c.o}</b>${c.o!=null?` · ${opt.length} trigger${opt.length!==1?'s':''}`:''}</div><div class="setup mono">setup: ${esc(c.setup)||'—'}</div></div><div class="algs">`;
+  h+=opt.map(([m,i])=>mainHtml(m,c.o,c.id,i)).join('');
+  if(o1.length)h+=`<details class="o1" data-c="${c.id}"${st.o1?' open':''}><summary>opt+1 (${o1.length})</summary>${st.o1?o1.map(([m,i])=>mainHtml(m,c.o,c.id,i)).join(''):''}</details>`;
+  return h+'</div></div>'}
+function tabKey(t){const m=t.match(/(\d)QT-(\d)C(\d)E/);return m?[+m[1],+m[2],+m[3]]:[9,9,9]}
+const tabCmp=(a,b)=>{const x=tabKey(a),y=tabKey(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]};
+function eff(c){ // optimal length under the trigger-kind filter
+  if(st.kind==='all')return c.o;
+  const ls=c.m.flatMap(m=>[m,...m.v]).filter(x=>keep(x.a)).map(x=>x.l);return ls.length?Math.min(...ls):null}
+function filtered(){return DATA.filter(c=>{const o=eff(c);if(o==null)return st.none&&(!st.tabs.size||st.tabs.has(c.tab));return o>=st.omin&&o<=st.omax&&(!st.tabs.size||st.tabs.has(c.tab))})}
+let RQ=null,obs=null;
+function render(){
+  const cs=filtered().sort((a,b)=>tabCmp(a.tab,b.tab)||a.lab.localeCompare(b.lab)||((a.o??99)-(b.o??99))||a.id-b.id);
+  $('stat').textContent=`${cs.length} of ${DATA.length} cases`;
+  const list=$('list');list.innerHTML=cs.length?'':'<div class="empty">No cases match.</div>';
+  const cnt={};cs.forEach(c=>cnt[c.tab]=(cnt[c.tab]||0)+1);
+  RQ={cs,i:0,key:undefined,box:null,cnt};if(obs)obs.disconnect();more()}
+function more(){
+  if(!RQ)return;const {cs}=RQ;const list=$('list');let n=0;const step=st.vx||st.o1?12:40;
+  while(RQ.i<cs.length&&n<step){const c=cs[RQ.i++];n++;
+    if(c.tab!==RQ.key){RQ.key=c.tab;const sec=document.createElement('section');sec.innerHTML=`<h2>${c.tab} <small>${RQ.cnt[c.tab]} cases</small></h2>`;RQ.box=document.createElement('div');RQ.box.className='cards';sec.appendChild(RQ.box);list.appendChild(sec)}
+    RQ.box.insertAdjacentHTML('beforeend',cardHtml(c))}
+  let sen=$('sentinel');if(sen)sen.remove();
+  if(RQ.i<cs.length){sen=document.createElement('div');sen.id='sentinel';sen.style.height='1px';list.appendChild(sen);
+    obs=obs||new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))requestAnimationFrame(more)},{rootMargin:'1200px'});obs.disconnect();obs.observe(sen)}}
+$('list').addEventListener('toggle',e=>{const d=e.target;if(!d.open||d.querySelector('.alg'))return;const c=BYID[d.dataset.c];if(!c)return;
+  if(d.classList.contains('o1'))d.insertAdjacentHTML('beforeend',c.m.map((m,i)=>[m,i]).filter(([m])=>m.l!==c.o&&(keep(m.a)||m.v.some(v=>keep(v.a)))).map(([m,i])=>mainHtml(m,c.o,c.id,i)).join(''));
+  else{const m=c.m[+d.dataset.m];d.insertAdjacentHTML('beforeend',m.v.filter(v=>keep(v.a)).map(v=>lineHtml(v,c.o,'var')).join(''))}},true);
+function tabsUI(){const by={};DATA.forEach(c=>by[c.tab]=(by[c.tab]||0)+1);
+  $('tabs').innerHTML=Object.keys(by).sort(tabCmp).map(t=>`<button class="tb" data-t="${t}" aria-pressed="${st.tabs.has(t)}">${t} <small>${by[t]}</small></button>`).join('');
+  $('tabs').onclick=e=>{const b=e.target.closest('.tb');if(!b)return;const t=b.dataset.t;st.tabs.has(t)?st.tabs.delete(t):st.tabs.add(t);b.setAttribute('aria-pressed',st.tabs.has(t));changed()}}
+$('tabbtn').onclick=()=>{const g=$('tabs');g.hidden=!g.hidden;$('tabbtn').setAttribute('aria-expanded',!g.hidden);$('tabbtn').textContent='Subsets '+(g.hidden?'▾':'▴')};
+function tabLabel(){$('tabsel').textContent=st.tabs.size?[...st.tabs].sort(tabCmp).join(' '):'all';$('clearT').hidden=!st.tabs.size}
+function changed(){save();tabLabel();render();window.scrollTo(0,0)}
+function controls(){for(let i=0;i<=10;i++){$('omin').add(new Option(i,i));$('omax').add(new Option(i,i))}
+  $('omin').value=st.omin;$('omax').value=st.omax;$('kind').value=st.kind;$('showO1').checked=st.o1;$('showVar').checked=st.vx;$('showNone').checked=st.none;
+  $('omin').onchange=()=>{st.omin=+$('omin').value;if(st.omax<st.omin){st.omax=st.omin;$('omax').value=st.omax}changed()};
+  $('omax').onchange=()=>{st.omax=+$('omax').value;if(st.omin>st.omax){st.omin=st.omax;$('omin').value=st.omin}changed()};
+  $('kind').onchange=()=>{st.kind=$('kind').value;changed()};
+  $('showO1').onchange=()=>{st.o1=$('showO1').checked;save();render()};
+  $('showVar').onchange=()=>{st.vx=$('showVar').checked;save();render()};
+  $('showNone').onchange=()=>{st.none=$('showNone').checked;changed()};
+  $('clearT').onclick=()=>{st.tabs.clear();tabsUI();changed()}}
+fetch('data/drhtr.json?v='+VER).then(r=>r.json()).then(j=>{DATA=j;DATA.forEach(c=>BYID[c.id]=c);controls();tabsUI();tabLabel();render()}).catch(e=>{$('stat').textContent='Could not load data: '+e});
+</script>
+</body>
+</html>

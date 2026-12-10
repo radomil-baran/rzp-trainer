@@ -46,3 +46,10 @@ equivalence (the U2 version is kept). Variants under an alg are either the same 
 different ending (axis or quarter-turn direction) or a local rewrite of at most 5 moves
 (slice shift, blockyfish …), with the changed part highlighted. Shapes A1–D8 follow the
 "All HTRs" sheet. Generator: `tools/htr/` (solve.c → sols_all.txt → build_all.py).
+
+## DR → HTR triggers (`triggers.html`)
+
+All 2248 DR→HTR cases (DR states up to HTR moves at the end and the 16 U/D-axis symmetries), grouped like the
+"HTR - ULTIMATE SHEET" tabs (corner QT, bad corners, bad edges, e.g. 3QT-2C2E, plus the corner case 2c3).
+Every optimal and optimal+1 trigger up to 10 moves, any moves (triggers that leave DR are tagged),
+starting with a quarter turn (U where symmetry allows) and ending with a quarter turn. Generator: `tools/drhtr/`.
