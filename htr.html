@@ -111,7 +111,7 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
   <div id="list"></div>
 </main>
 <script>
-const VER='29';
+const VER='30';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
@@ -183,7 +183,7 @@ function recOf(c){
   if(!REC)return '';
   if(!RECBY){RECBY={};for(const [sh,R] of Object.entries(REC.shapes)){if(!R.full)continue;
     for(const T of R.tables)for(const [k,v] of Object.entries(T.cells))for(const e of v)for(const id of e.c){
-      const t=T.t==='SOL'||T.t==='DIAG'?T.t+' ':'';RECBY[id]=t+k.replace('|','/')+(e.n?' · '+e.n:'')}}}
+      const t=T.pre?T.pre+T.t+' · rest ':(T.t==='SOL'||T.t==='DIAG'?T.t+' ':'');RECBY[id]=t+k.replace('|','/')+(e.n?' · '+e.n:'')}}}
   const r=RECBY[c.id];return r?`<div class="meta rec">Recognition: <b>${esc(r)}</b></div>`:''}
 function twinHtml(c){if(!REC)return '';const t=REC.tw[c.id];if(t==null)return '';
   if(t===c.id)return '<div class="meta">AUF twin: itself</div>';const o=BYID[t];
@@ -191,17 +191,17 @@ function twinHtml(c){if(!REC)return '';const t=REC.tw[c.id];if(t==null)return ''
 function nOpt(c){return c.m.filter(m=>m.l===c.o).length}
 function filtered(){
   return DATA.filter(c=>c.o>=st.omin&&c.o<=st.omax&&nOpt(c)>=st.nopt&&(!st.sh.size||st.sh.has(c.s))&&(!st.ids||st.ids.includes(c.id)))}
-const RECNOTE={squares:'Squares: a 2×2 corner block on U or D whose corner and both edges show one colour (white/yellow, or both the other one). S / M / O = 2 / 1 / 0 of its edges match the corner on the side. Then: pairs of half-strips outside the squares (0 / 1 / 2; with 1 it is a bar plus two singles, and it matters on which layer the bar is), and AUF for an M square: its odd edge is the same colour as the other corner on that side (s) or not (o).',full:'Recognition in your vocabulary (from your sheet). Layers: s = all bars, 2e = two bars + two wrong edges, H = corners matched, edges wrong (headlights), N = four half-strips the same way, 2c = half-strips alternating. Pairs: par/perp = 2e axes, aligned / not aligned = N/2c patterns line up on U and D (after any U2).',
+const RECNOTE={strips:'Half-strips: the white corner+edge pair on U and the yellow one on D. s = its edge matches its corner on the side, op = it does not. Then the rest of each layer: s / H / perp / par. AUF: the edges of the two half-strips (same / op).',squares:'Squares: a 2×2 corner block on U or D whose corner and both edges show one colour (white/yellow, or both the other one). S / M / O = 2 / 1 / 0 of its edges match the corner on the side. Then: pairs of half-strips outside the squares (0 / 1 / 2; with 1 it is a bar plus two singles, and it matters on which layer the bar is), and AUF for an M square: its odd edge is the same colour as the other corner on that side (s) or not (o).',full:'Recognition in your vocabulary (from your sheet). Layers: s = all bars, 2e = two bars + two wrong edges, H = corners matched, edges wrong (headlights), N = four half-strips the same way, 2c = half-strips alternating. Pairs: par/perp = 2e axes, aligned / not aligned = N/2c patterns line up on U and D (after any U2).',
 draft:'DRAFT — layer patterns only, not yet a real system. Each side of a layer reads corner-edge-corner: B = bar (all three one colour), H = headlights (corners match, edge different), P / p = half-strip (corner+edge one colour, on the left / right). Cells with several cases (orange) still need a rule.'};
 function recHtml(){
   if(!REC||st.sh.size!==1||st.ids)return '';
   const s=[...st.sh][0],R=REC.shapes[s];if(!R)return '';
   let h=`<div class="recbox"><div class="rechead"><b>Recognition · ${s}</b> <span class="pill ${R.full?'ok':'dr'}">${R.full?'ready':'draft'}</span></div><div class="recnote">${R.sys?RECNOTE[R.sys]:(R.full?RECNOTE.full:RECNOTE.draft)}</div><div class="rectabs">`;
   for(const T of R.tables){
-    h+=`<table class="rt"><caption>${T.t}</caption><tr><th></th>${T.cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
+    h+=`<table class="rt"><caption>${T.pre||''}${T.t}${T.full?' · rows = layer with the s half-strip':''}</caption><tr><th></th>${T.cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
     T.rows.forEach((r,i)=>{h+=`<tr><th>${r}</th>`;T.cols.forEach((c,j)=>{
       const v=T.cells[r+'|'+c];
-      if(!v){h+=`<td class="${j<i?'lo':''}">${j<i?'':'–'}</td>`;return}
+      if(!v){const lo=j<i&&!T.full;h+=`<td class="${lo?'lo':''}">${lo?'':'–'}</td>`;return}
       const ln=e=>Math.min(...e.c.map(i=>BYID[i].o));const vs=[...v].sort((a,b)=>ln(a)-ln(b)||(a.n||'').localeCompare(b.n||''));
       h+=`<td class="${v.some(e=>e.amb)?'amb':''}">`+vs.map(e=>`<a href="#" data-ids="${e.c.join(',')}" title="${e.n||''}">${e.c.map(i=>BYID[i].o).join(',')}${e.n?`<small>${e.n}</small>`:''}</a>`).join('')+'</td>'});
       h+='</tr>'});
