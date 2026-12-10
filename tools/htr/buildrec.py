@@ -89,6 +89,9 @@ exec(open('/home/claude/htr/rec/a2final.py').read().replace("print(","(lambda *a
 REC['A2']={'full':True,'sys':'a2','tables':build_a2()}
 for s_ in ['D2','D7']:
     REC[s_]={'full':True,'sys':'strips','tables':build_strips(s_)}
+exec(open('/home/claude/htr/rec/c18b.py').read().split("for s in ['C18','C19']")[0]+open('/home/claude/htr/rec/c18b.py').read().split("print('  ',k,lab,[O[i] for i in ids_])")[1])
+for s_ in ['C18','C19']:
+    REC[s_]={'full':True,'sys':'squares','tables':build_sq18(s_)}
 for s_ in ['D1','D4','D6','D8']:
     REC[s_]={'full':True,'sys':'squares','tables':build_sq(s_)}
 json.dump(REC,open('/home/claude/htr/rec/rec.json','w'))

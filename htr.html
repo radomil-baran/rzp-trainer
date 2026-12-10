@@ -111,7 +111,7 @@ table.rt{border-collapse:collapse;font-size:13px}table.rt caption{text-align:lef
   <div id="list"></div>
 </main>
 <script>
-const VER='33';
+const VER='34';
 const $=id=>document.getElementById(id);
 const COL={U:'#ffffff',D:'#ffd500',F:'#14a046',B:'#1d5fd1',R:'#d62828',L:'#ff8a1f'};
 const SIDE=[];for(const f of 'FRBL')for(const i of [1,2,3,7,8,9])SIDE.push(f+i);
@@ -195,7 +195,7 @@ function recHtml(){
   if(!REC||st.sh.size!==1||st.ids)return '';
   const s=[...st.sh][0],R=REC.shapes[s];if(!R)return '';
   if(!R.full)return listRec(s);
-  let h=`<div class="recbox"><div class="rechead"><b>Recognition · ${s}</b> <span class="pill ${R.full?'ok':'dr'}">${R.full?'ready':'draft'}</span></div><div class="recnote">${R.sys?RECNOTE[R.sys]:(R.full?RECNOTE.full:RECNOTE.draft)}</div><div class="rectabs">`;
+  let h=`<div class="recbox"><div class="rechead"><b>Recognition · ${s}</b> <span class="pill ${R.full?'ok':'dr'}">${R.full?'ready':'draft'}</span></div><div class="recnote">${R.sys?RECNOTE[R.sys]:(R.full?RECNOTE.full:RECNOTE.draft)}</div>${((REC.leg&&REC.leg[s])||[]).filter(()=>['C18','C19'].includes(s)).map(t=>`<div class="recnote"><b>${esc(t)}</b></div>`).join('')}<div class="rectabs">`;
   for(const T of R.tables){
     h+=`<table class="rt"><caption>${T.pre||''}${T.t}${T.full&&T.pre?' · rows = layer with the s half-strip':''}</caption><tr><th></th>${T.cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
     T.rows.forEach((r,i)=>{h+=`<tr><th>${r}</th>`;T.cols.forEach((c,j)=>{
