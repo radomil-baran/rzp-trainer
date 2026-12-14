@@ -26,6 +26,7 @@ for x,y in [('F3','F9'),('R1','R7')]:
     ok=True; lab={}
     for k,v in res.items():
         v=sorted(v)
+        if len(v)<2: continue
         vals=[{b[x]==b[y] for b in B[i] if key(b)==k} for i in v]
         if any(len(s)!=1 for s in vals) or vals[0]==vals[1]: ok=False
         else: lab[k]=[(i,O[i],'=' if s=={True} else '≠') for i,s in zip(v,vals)]
