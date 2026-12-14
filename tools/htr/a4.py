@@ -14,7 +14,7 @@ def key(b):
         bad=[efc(e)[0] for e,x in zip(es,st) if not x]
         f.append((k,bad[0] if sum(st)==1 else ''))
     mm=''
-    if f[0][0]=='M' and f[1][0]=='M': mm='par' if f[0][1]==f[1][1] else 'perp'
+    if f[0][0]=='M' and f[1][0]=='M': mm='par' if (f[0][1] in 'FB')==(f[1][1] in 'FB') else 'perp'
     return cs,f[0][0]+f[1][0],mm
 res=collections.defaultdict(set)
 for i,bs in B.items():
@@ -33,7 +33,7 @@ for x,y in [('F3','F9'),('R1','R7')]:
     if ok:
         for k in sorted(lab): print('  ',k,lab[k])
 import json
-x,y='F3','F9'
+x,y={'A4':('F3','F9'),'A5':('L2','L8')}[S]
 tabs={'SOL':{},'DIAG':{}}; rc={}
 for k,v in res.items():
     cs,sqk,mm=k
@@ -41,11 +41,12 @@ for k,v in res.items():
     t='SOL' if cs==(4,4) else 'DIAG'
     for i in sorted(v,key=lambda i:O[i]):
         e={b[x]==b[y] for b in B[i] if key(b)==k}.pop()
-        n=(mm+' · ' if mm else '')+f"{x} {'=' if e else '≠'} {y}"
+        au=f"{x} {'=' if e else '≠'} {y}" if len(v)==2 else ''
+        n=' · '.join(z for z in [mm,au] if z)
         tabs[t].setdefault(sqk[0]+'|'+sqk[1],[]).append({'n':n,'c':[i]})
-        rc[str(i)]=[f"{t} {sqk[0]}/{sqk[1]}"+(' '+mm if mm else '')+f" · {x} {'=' if e else '≠'} {y}",'system']
+        rc[str(i)]=[f"{t} {sqk[0]}/{sqk[1]}"+(' '+mm if mm else '')+(' · '+au if au else ''),'system']
 p='/home/claude/rzp-trainer/data/htr_rec.json'; R=json.load(open(p))
 R['shapes'][S]={'full':True,'sys':'a4','tables':[{'t':t,'rows':['S','M','O'],'cols':['S','M','O'],'cells':tabs[t]} for t in ('SOL','DIAG')]}
-R['rc'].update(rc); R['leg'][S]=['Najpierw czy rogi solved czy diag, potem kwadraty ułożone S/M/O (m/m par/perp); auf porównując rogi od kwadratów.']
+R['rc'].update(rc); R['leg'][S]={'A4':['Najpierw czy rogi solved czy diag, potem kwadraty ułożone S/M/O (m/m par/perp); auf porównując rogi od kwadratów.'],'A5':['Najpierw czy rogi solved czy diag, potem kwadraty ułożone S/M/O (m/m par/perp); auf: czy 2 krawędzie off na obu ścianach są same czy opposite.']}[S]
 json.dump(R,open(p,'w'),ensure_ascii=False,separators=(',',':'))
 print('written',len(rc))
