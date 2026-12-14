@@ -42,22 +42,20 @@ def touching(b,L):
 def feat(b):
     q=sqc(b); p=prs(b); ns={'U':p[:2].count('S'),'D':p[2:].count('S')}
     mi=minfo(b); au=mi[0][1] if mi else ''
-    if q in('SS','OO'): return q,f"{ns['U']+ns['D']} solved half-strips",''
-    if q in('SO',): return q,'solved half-strips on the '+('S' if ns['U']==2 else 'O')+' layer',''
-    if q in('MS','MO'): return q[0]+q[1],f"M layer: {ns['U']} solved",au
+    if q in('SS','OO','SO','MS','MO'): return q,str(ns['U']),au
     if q=='MM':
         t=touching(b,'U'); par=(SIDE[mi[0][0]] in 'RL')==(SIDE[mi[1][0]] in 'RL')
-        return q,('par' if par else 'perp')+' · solved half-strip '+('next to' if t else 'away from')+' the bad edge',au if par else ''
+        return 'MM '+('par' if par else 'perp'),'1 at bad edge' if t else '1 away',au if par else ''
     return None
 cells=collections.defaultdict(list); rc={}
 for i in B:
     fs={feat(b) for b in B[i]}; fs.discard(None)
-    assert len(fs)==1,(i,fs); q,n,au=fs.pop()
-    rk={'SS':'S|S','OO':'O|O','SO':'S|O','MS':'S|M','MO':'M|O','MM':'M|M'}[q]
-    lab=n+(' · auf '+au if au else '')
-    cells[rk].append({'n':lab,'c':[i]}); rc[str(i)]=[f"{rk.replace('|','/')} · {lab}",'system']
-for k,v in cells.items(): v.sort(key=lambda e:(e['n'],O[e['c'][0]])); print(k,[(O[e['c'][0]],e['n']) for e in v])
-labs=[(k,e['n']) for k,v in cells.items() for e in v]; assert len(labs)==len(set(labs)),'collision'
+    assert len(fs)==1,(i,fs); q,col,au=fs.pop()
+    cells[q+'|'+col].append({'n':'auf '+au if au else '','c':[i]}); rc[str(i)]=[f"{q} · {col} solved"+(' · auf '+au if au else ''),'system']
+for k,v in cells.items():
+    v.sort(key=lambda e:(O[e['c'][0]],e['n'])); print(k,[(O[e['c'][0]],e['n']) for e in v])
+    assert len(v)==1 or (len(v)==2 and v[0]['n']!=v[1]['n']),k
+ROWS=['SS','MS','SO','MM par','MM perp','MO','OO']; COLS=['2','1 at bad edge','1 away','0']
 P='/home/claude/rzp-trainer/data/htr_rec.json'; R=json.load(open(P))
-R['shapes']['D6']={'full':True,'sys':'d6','tables':[{'t':'squares','rows':['S','M','O'],'cols':['S','M','O'],'cells':dict(cells)}]}
+R['shapes']['D6']={'full':True,'sys':'d6','tables':[{'t':'squares × solved half-strips','rows':ROWS,'cols':COLS,'cells':dict(cells)}]}
 R['rc'].update(rc); json.dump(R,open(P,'w'),ensure_ascii=False,separators=(',',':')); print('written')
